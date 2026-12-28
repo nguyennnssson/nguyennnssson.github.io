@@ -231,13 +231,39 @@ function lay(){pages=$('.page');const y=scrollY;tops=pages.map(p=>Math.round(p.g
 // which page fills the screen, and how far it is from sitting still: -1 below, 0 in place, 1 gone
 function near(){let b=0,d=1e9;tops.forEach((t,i)=>{const o=Math.max(0,highs[i]-innerHeight),e=Math.max(t-scrollY,scrollY-t-o,0);if(e<d){d=e;b=i}});return b}
 const off=i=>{const d=scrollY-tops[i],o=Math.max(0,highs[i]-vh);return d<0?d/vh:d>o?(d-o)/vh:0};
-// the wheel only moves the goal; every frame the page closes the same share of what is left, so it starts at once and
-// stops softly. keys, the scroll bar and fingers are left to the browser, and whoever else scrolls wins
-let goal=null,was=0,pace=6.5;
-const end_=()=>document.documentElement.scrollHeight-innerHeight;
-function go(i){if(calm.matches||touch){scrollTo({top:tops[i],behavior:calm.matches?'instant':'smooth'});return}goal=Math.min(tops[i],end_());was=scrollY;pace=.4;wake()}
-addEventListener('wheel',e=>{if(e.defaultPrevented||sheet.open||e.ctrlKey||e.shiftKey||calm.matches||!e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY)||e.target.closest?.('#inks'))return;e.preventDefault();const d=e.deltaY*(e.deltaMode===1?32:e.deltaMode===2?vh:1);if(goal===null)was=scrollY;goal=Math.max(0,Math.min(end_(),(goal===null||pace<6?scrollY:goal)+d));pace=6.5;wake()},{passive:false});
-function follow(dt){if(goal===null)return false;const y=scrollY;if(Math.abs(y-was)>3){goal=null;return false}const left=goal-y;if(pace<6)pace=Math.min(5,pace+Math.min(dt,50)*.011);if(Math.abs(left)<.6){scrollTo({top:goal,behavior:'instant'});goal=null;return false}const step=left*(1-Math.exp(-pace*Math.min(dt,50)/1000));scrollTo({top:y+(Math.abs(step)<.5?Math.sign(left)*.5:step),behavior:'instant'});was=scrollY;if(was===y){goal=null;return false}return true}
+// The page moves with the wheel from the first touch, like a weight on a soft spring, so its speed never jumps.
+// Every part has its own stop: a scroll carries on by itself until the next part sits whole on the screen, and never past it.
+let goal=null,was=0,pos=0,speed=0,pace=9,leg=null,feel=0,last_=0;
+const end_=()=>document.documentElement.scrollHeight-innerHeight,extra=i=>highs[i]-vh>40?highs[i]-vh:0;
+const stops=()=>[...new Set(tops.flatMap((t,i)=>[t,t+extra(i)]).map(y=>Math.min(y,end_())))].sort((a,b)=>a-b);
+// the stop that comes next from y in one direction
+const ahead=(y,d)=>{const S=stops();return d>0?S.find(s=>s>y+3)??S.at(-1):S.findLast(s=>s<y-3)??S[0]};
+// on a part taller than the screen you may rest anywhere
+const whole=y=>tops.some((t,i)=>y>=Math.min(t,end_())-3&&y<=t+extra(i)+3);
+function aim(y,p){if(goal===null){pos=was=scrollY;speed=0}goal=Math.max(0,Math.min(end_(),y));pace=p;wake()}
+function go(i){if(calm.matches||touch){scrollTo({top:tops[i],behavior:calm.matches?'instant':'smooth'});return}leg=null;aim(tops[i],5)}
+addEventListener('wheel',e=>{if(e.defaultPrevented||sheet.open||e.ctrlKey||e.shiftKey||calm.matches||!e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY)||e.target.closest?.('#inks'))return;e.preventDefault();
+ const now=performance.now(),d=e.deltaY*(e.deltaMode===1?32:e.deltaMode===2?vh:1),a=Math.abs(d),s=Math.sign(d),gap=now-feel;
+ // a new push of the hand, or only the tail of the last one, as trackpads send it?
+ const push=gap>150,y=goal===null?scrollY:pos;feel=now;
+ if(!leg||leg.s!==s)leg={s,to:ahead(y,s),y,home:0,low:a};
+ else if(Math.abs(leg.to-y)<4){leg.home||=now;leg.low=Math.min(leg.low,a);const rest=now-leg.home;
+  if(!push&&!(rest>260&&(a>=40&&a===last_||a>leg.low*1.4+4))&&!(rest>700&&a>=6)){last_=a;return}
+  leg={s,to:ahead(leg.to,s),y,home:0,low:a}}
+ last_=a;
+ const g=(goal===null||pace<6?y:goal)+d;aim(s>0?Math.min(leg.to,Math.max(g,y)):Math.max(leg.to,Math.min(g,y)),9);leg.done=false},{passive:false});
+// the hand is off the wheel: carry on to the stop. a touch too small to mean anything goes back
+function settle(now){if(!leg||now-feel<110)return;if(leg.done){if(goal===null)leg=null;return}leg.done=true;const y=goal===null?scrollY:goal;
+ if(whole(y)&&Math.abs(y-leg.to)>3&&whole((y+leg.to)/2))return;
+ if(Math.abs(y-leg.y)<12)leg.to=stops().reduce((a,b)=>Math.abs(b-leg.y)<Math.abs(a-leg.y)?b:a);
+ if(Math.abs(y-leg.to)>.5||goal!==null)aim(leg.to,8)}
+function follow(dt){const now=performance.now();settle(now);if(goal===null)return!!leg;const T=Math.min(dt,50)/1000;if(Math.abs(scrollY-was)>3){goal=leg=null;return false}
+ const x=pos-goal,n=Math.exp(-pace*T),c=(speed+pace*x)*T;let p=goal+(x+c)*n;speed=(speed-pace*c)*n;if((p-goal)*x<0){p=goal;speed=0}pos=p;if(Math.abs(p-goal)<.5&&Math.abs(speed)<25){pos=goal;scrollTo({top:goal,behavior:'instant'});was=scrollY;goal=null;speed=0;return!!leg}
+ scrollTo({top:p,behavior:'instant'});was=scrollY;return true}
+// keys go from stop to stop
+addEventListener('keydown',e=>{if(sheet.open||e.ctrlKey||e.metaKey||e.altKey||calm.matches||e.target.closest?.('input,.slider .slides'))return;const k=e.key,b=e.target.closest?.('button,summary,a'),d=k==='ArrowDown'||k==='PageDown'||k===' '&&!e.shiftKey&&!b?1:k==='ArrowUp'||k==='PageUp'||k===' '&&e.shiftKey&&!b?-1:0;if(k==='Home'||k==='End'){e.preventDefault();go(k==='Home'?0:pages.length-1);return}if(!d)return;e.preventDefault();if(goal!==null&&Math.abs(goal-pos)>vh*.12)return;leg=null;aim(ahead(goal??scrollY,d),6.5)});
+// after the scroll bar, too, the page comes to rest on a whole part
+let rest;function rested(){if(goal!==null||leg||touch||calm.matches||cur||blank||sheet.open||whole(scrollY))return;const S=stops();aim(S.reduce((a,b)=>Math.abs(b-scrollY)<Math.abs(a-scrollY)?b:a),6)}
 // tied to the scroll, forwards and back: the next page rises into place, the first one drifts behind, the scooter rides
 const bar=document.querySelector('header');
 function shift(){let h=near();
@@ -324,6 +350,6 @@ const title=$('.title')[0],stage=$('.stage')[0],side=()=>innerWidth/innerHeight>
 function seat(w,h){if(side()){const k=Math.min((h-(h<500?150:118))/856,w*.655/1010);return[k,w*.655-790*k,h-86-846*k]}const n=Math.min(w*.235,h*(w>=760?.105:.14)),k=Math.max(w/(w>=760?1230:1080),Math.min(w/800,(h-n-(w>=760?385:292))/868)),y=52-20*k;return[k,w/2-775*k,y+Math.max(0,h-90-y-888*k-n-125)*.45]}
 function heroFit(){const w=stage.clientWidth,h=stage.clientHeight,[k,x,y]=seat(w,h),n=title.querySelector('.ink'),s=side();title.classList.toggle('side',s);const gap=s?Math.min(w*.42,x+(318-Math.max(0,Math.min(1,Math.max((780-innerHeight)/130,(1.6-innerWidth/innerHeight)/.2)))*100)*k-w*.035):w-40;n.dataset.z=(s?Math.min(gap*.345,h*.25):Math.min(w*.235,h*(w>=760?.105:.14)))/(innerWidth<760?.78:1);n.dataset.w=Math.max(2.6,Math.min(6,w*(s?.0027:.007)));title.style.width=gap+'px';title.style.left=s?w*.035+'px':'20px';title.style.top=s?'':y+888*k+'px'}
 if(location.hostname==='localhost')Object.assign(window,{__a:all,__b:()=>birds,__n:()=>[here,tops],__t:places});fit();lay();heroFit();$('.ink,.sk').forEach(e=>new Sketch(e));$('.place').forEach(e=>new Place(e));const store=places.find(p=>p.big);flock();wake();
-addEventListener('scroll',()=>{still=performance.now();wake()},{passive:true});calm.addEventListener('change',wake);
+addEventListener('scroll',()=>{still=performance.now();clearTimeout(rest);rest=setTimeout(rested,450);wake()},{passive:true});calm.addEventListener('change',wake);
 let rw=innerWidth,rh=innerHeight,rt;addEventListener('resize',()=>{fit();wake();if(innerWidth===rw&&(touch||innerHeight===rh))return;rw=innerWidth;rh=innerHeight;clearTimeout(rt);rt=setTimeout(()=>{const at=(scrollY-tops[here])/highs[here];heroFit();for(const s of all)s.size();const h=here;lay();scrollTo({top:tops[h]+at*highs[h]||0,behavior:'instant'});dirty=true;wake()},180)});
 new ResizeObserver(()=>{lay();dirty=true;wake()}).observe(document.querySelector('main'));
