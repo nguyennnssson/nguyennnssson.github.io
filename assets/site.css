@@ -144,3 +144,11 @@ header.wrap{padding:26px 3.5vw 0!important}header:before{content:"";position:abs
 #sheet .bar>div{display:flex;align-items:center;gap:18px}#sheet .bar a{color:var(--ink);text-underline-offset:5px;padding:11px 0}
 
 @media(max-height:680px) and (min-height:501px){.title.side{bottom:58px}}
+/* the cables on Projects hang in the strip of the menu, so the title starts as high as on the other pages */
+#projects{--d:min(40vw,(80svh - 316px)*1.52);padding-top:calc(84px + .7vw)!important}
+#projects>.place{top:42px}#projects>.wrap{margin-block:0!important}
+header:before{transition:opacity .35s}header:has(a[href="#projects"][aria-current]):before{opacity:0}
+@media(max-width:900px){#projects{padding-top:88px!important}#projects>.place{top:54px}}
+@media(max-width:760px){#projects{padding-top:108px!important}#projects>.place{top:78px}}
+@media(max-width:760px) and (max-height:760px){#projects .pair .place{width:min(100%,(100svh - 514px)*1.52)!important}}
+@media(max-height:500px) and (orientation:landscape){#projects>.place{top:49px}}

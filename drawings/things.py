@@ -139,13 +139,14 @@ def glass():
 
 
 def wires():
-    """the cables of the first drawing, further along the street; the birds are added by the page"""
+    """the cables of the first drawing, further along the street. they come in high on the left, pass over the title and
+    sink a little towards the menu, so they need no room of their own; the birds are added by the page"""
     start(71); FINE[0] = .8
-    for a, b, s_ in WIRES: cv([(a[0] + (b[0] - a[0]) * i / 16, a[1] + (b[1] - a[1]) * i / 16 + s_ * (1 - (i / 8 - 1) ** 2)) for i in range(17)], 1.9, .5)
-    FINE[0] = .74; finish('wires', 1600, 92, 'art')
+    for y, d in WIRES: cv([(u, y + d * (1 - ((u - 1250) / 1250) ** 2)) for u in range(-100, 1701, 100)], 1.9, .4)
+    FINE[0] = .74; finish('wires', 1600, 52, 'art')
 
 
-WIRES = [((-200, 14), (1800, 4), 50), ((-200, 27), (1800, 40), 36), ((-200, 52), (1800, 22), 34)]   # the first one is the perch, page.html knows it too
+WIRES = [(2, 36), (9, 33), (6, 40)]   # height at the left edge, and how far it sinks. the first one is the perch, assets/js/site.js knows it too
 
 
 if __name__ == '__main__': bin_(); fit(); gym(); glass(); wires()
