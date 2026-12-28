@@ -1,6 +1,8 @@
 """Trà Đá Phố Cổ on its own in the middle of the paper, with old Hanoi rooftops and cables behind it."""
+import sys
 from figures import *
 from folk import *
+from balcony import balcony, STONE
 YEL, GRN, RED, BLU, LEAF, TIN, SHA, ORA, TEA = '#f0b52b', '#2f8064', '#d4432f', '#3b6fb0', '#7da35a', '#a9bcc4', '#8f8ba3', '#ee8a35', '#c97f3c'
 
 
@@ -202,11 +204,77 @@ def vendor():
     flat(b, 1118, 872, 114, tone=K, w=1.75); one(1121, 870, 112, p, outfit('female_young', 1.56, top=dict(sleeve=.7, loose=.75), low=dict(leg=.93, loose=1.1)), yaw=math.pi, turn=-.25, hair='bun', legs=(3.4, 66, .75), w=1.6, face='smile', more=lambda s, a: hat(s, a, rig('female_young', 1.56), 'nonla'))
 
 
+KIND = sys.argv[1] if len(sys.argv) > 1 else 'iron'      # which balcony: stone or iron
+def terrace():
+    """the side of the house again, with somebody on the balcony. upstairs is lower than the street, so she is drawn a little smaller: standing up she would
+    reach three quarters of the door. it has its own dice, so the rest of the street stays as it was"""
+    was = R.getstate(); R.seed(6); floor, rail = 477, 426; no_cable(); bay = box(934, 317, 1092, 503 if KIND == 'stone' else 481)
+    keep = [(c, L) for c, L in C if not (c == YEL and bay.contains(unary_union(L).centroid) and unary_union(L).bounds[0] > 925 and unary_union(L).bounds[1] < 400)]; keep = [(c, [q for m in L for q in parts(m.difference(bay))] if c == GRN else L) for c, L in keep]
+    white(bay); C[:] = [c for c in keep if c[1]]; S[:] = [q for q in S if not box(924, 420, 1104, 512 if KIND == 'stone' else 481).contains(q[0])]
+    wash([(942, 312), (1070, 306), (1086, 350), (1080, 420), (1084, 474), (960, 474), (946, 400)], YEL, (0, 0), 7, .3); zig([(1081, 318), (1093, 318), (1094, 422), (1085, 422)], 5, 86, 1.4, 3)
+    # the door: the same shutters as the other windows upstairs, only down to the floor
+    white(rect(974, 318, 1036, floor)); dark(rect(977, 321, 1033, floor - 6), .85); pl(rect(973, 317, 1037, floor), 1.8, 7, True, .4); shutter(942, 319, 31, floor - 320); shutter(1037, 319, 31, floor - 320)
+    rx, ry = balcony(986, floor, (938, 322, 1092, floor)); (stone if KIND == 'stone' else iron)(floor, rail)
+    # her flowers: small clay pots standing on the stone, or hooked on the iron
+    foot, h, z = (rail, 7, .6) if KIND == 'stone' else (rail + 9.5, 9, .86); x = rx + 13
+    for w, c in ((14, RED), (12.5, '#f0b52b'), (13.5, '#d977a0')):
+        flowers(x, foot, w, h, c, z); x += 18.5
+        if KIND == 'iron': [cv([(x - 18.5 + u, rail + 2), (x - 18.5 + u, rail - 2), (x - 17 + u, rail - 2.6)], 1.1, .1) for u in (-4, 4)]
+    water(rx - 1.6, ry - .5, rx + 12, foot - h - 7 * z); R.setstate(was)
+
+
+def iron(floor, rail):
+    """the plain old iron balcony"""
+    for i in range(17): x = 946 + i * 8.8; ln((x, rail + 1), (x, floor - 2), 1.4, 2)
+    ln((938, rail), (1094, rail - .6), 1.9, 6, 1); ln((938, floor), (1096, floor - .6), 1.9, 8, 1)
+
+
+def stone(floor, rail):
+    """a balcony cut in stone: heavy rail, turned balusters, a slab on two brackets"""
+    f0, f1 = 926, 1104; zig(rect(934, rail + 9, 1096, floor - 5), 2.6, 86, 1.1, .5); y = lambda b: rail + 8 + b * (floor - rail - 14) / 29
+    for i in range(11):
+        c = 946 + i * 13.8; side = [(4.6, 0), (4.6, 3), *curve([(2.5, 5), (2.9, 8), (5., 15), (4.6, 20), (2.5, 24)], 1), (4.6, 26), (4.6, 29)]; q = [(c + a, y(b)) for a, b in side] + [(c - a, y(b)) for a, b in side[::-1]]; g = Polygon(q).buffer(0); white(g, .3); wash(g, STONE, (0, 0), .3)
+        for sg in (1, -1): put([(c + sg * a, y(b)) for a, b in side[1:-1]], 1.2)
+        for b in (3, 26): ln((c - 4.6, y(b)), (c + 4.6, y(b)), 1., .3)
+        zig([(c + 1, y(9)), (c + 4, y(13)), (c + 4, y(20)), (c + 1, y(23))], 1.7, 80, .9, .3)
+    # piers at both ends, the rail over them, the slab under them and its brackets
+    for x in (f0 + 3, f1 - 15): g = rect(x, rail + 6, x + 12, floor); white(g); wash(g, STONE, (0, 0), .8); pl(g, 1.6, 1.5); pl(rect(x + 3, rail + 13, x + 9, floor - 9), 1., .5)
+    for x0, x1, y0, y1 in ((f0 - 3, f1 + 3, rail, rail + 4), (f0, f1, rail + 4, rail + 8), (f0, f1, floor - 6, floor), (f0 - 5, f1 + 5, floor, floor + 7), (f0 - 1, f1 + 1, floor + 7, floor + 11)): g = rect(x0, y0, x1, y1); white(g); wash(g, STONE, (0, 0), .7); pl(g, 1.6, 2.5)
+    for x in (f0 + 10, f1 - 24): g = Polygon([(x, floor + 11), (x + 14, floor + 11), (x + 14, floor + 15), *curve([(x + 13, floor + 16), (x + 11, floor + 22), (x + 5, floor + 25), (x + 3, floor + 30)], 2), (x, floor + 30)]).buffer(0); white(g); wash(g, STONE, (0, 0), .5); rim(g, 1.5, .2, 0); ln((x + 3, floor + 15), (x + 10, floor + 15), 1., 0)
+    zig([(f0 + 26, floor + 12), (f1 - 26, floor + 12), (f1 - 28, floor + 19), (f0 + 28, floor + 19)], 3.4, 84, 1.3, 2)
+
+
+def no_cable():
+    """the cable from the pole stops at the pole instead of running across the balcony"""
+    S[:] = [q for q in S if not (q[1].part == POLE and q[0].bounds[0] < 520 and q[0].bounds[2] > 1120 and q[0].bounds[3] > 440)]
+
+
+def water(x, y, x1, y1):
+    """what comes out of the can, in a few broken arcs"""
+    arc = lambda a, b: curve([(x + a + t * (x1 + b - x - a), y + 1.5 + (y1 - y) * t * t) for t in (0, .3, .55, .8, 1)], 1.2); g = Polygon(arc(-1.3, -3.6) + arc(1.3, 3.6)[::-1]).buffer(.3); white(g); wash(g, '#8fcbe6', (0, 0), .1)
+    for d in (-1, 0, 1):
+        L = LineString(arc(d * 1.1, d * 2.8)); u = U(0, 1.5)
+        while u < L.length: put([L.interpolate(u).coords[0], L.interpolate(min(L.length, u + 2.8)).coords[0]], .9); u += U(4.2, 5.6)
+
+
+def flowers(x, y, w, h, c, z=1.):
+    """a clay pot with its foot at (x, y), leaves and a handful of blossoms"""
+    for i in range(9):
+        a = -1.2 + i * .3 + U(-.1, .1); l = U(7, 12) * z; o = (x + math.sin(a) * w * .25, y - h); e = (o[0] + math.sin(a) * l, o[1] - math.cos(a) * l * .9); n = (math.cos(a) * 2 * z, math.sin(a) * 2 * z); m = ((o[0] + e[0]) / 2, (o[1] + e[1]) / 2); g = Polygon(curve([o, (m[0] + n[0], m[1] + n[1]), e, (m[0] - n[0], m[1] - n[1])], 1.5, True)).buffer(0); white(g); wash(g, LEAF, (0, 0), .3); rim(g, .95, .15, 0)
+    for a, l in ((-.95, 11), (-.35, 14), (.25, 11.5), (.8, 13.5), (.05, 7)):
+        q = (x + math.sin(a) * l * z * .95, y - h - math.cos(a) * l * z); r = U(2.7, 3.4) * (z + .1); g = Polygon([(q[0] + math.cos(t) * r * (1 + .2 * math.cos(5 * t)), q[1] + math.sin(t) * r * (1 + .2 * math.cos(5 * t))) for t in [i * .21 for i in range(30)]]).buffer(0); white(g, .2); wash(g, c, (0, 0), .2); put(list(g.exterior.coords), .95); put([(q[0] - .4, q[1]), (q[0] + .5, q[1] + .3)], 1.3)
+    g = Polygon([(x - w * .42, y - h + 3), (x + w * .42, y - h + 3), (x + w * .32, y), (x - w * .32, y)]); b = rect(x - w / 2, y - h, x + w / 2, y - h + 3.4)
+    white(g); wash(g, ORA, (0, 0), .3); rim(g, 1.3, .15, 0); white(b); wash(b, ORA, (0, 0), .3); pl(b, 1.3, .4)
+
+
 # Which thing is which, so the page can draw it the way somebody would on the spot: the shop first, in big
 # lines; then what makes it a shop; then the people; then tree and cables; then the street behind it; darks last.
 start(8); ORDER = [far, behind, tree, upstairs, door, tea, awning, signs, street, pole, vendor]
 for i, f in enumerate(ORDER): PART[0] = i; f()
 FAR, BEHIND, TREE, UP, DOOR, TEA_, AWN, SIGN, STREET, POLE, VENDOR = range(11); SHOP = (STREET, AWN, UP, DOOR, TEA_)
+
+
+PART[0] = UP; terrace()
 
 
 def plan(k):
