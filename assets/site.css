@@ -160,3 +160,5 @@ header:before{transition:opacity .2s}header.bare:before{opacity:0}
 @media(max-width:480px){#tray #tint,#tray #night,#tray #fresh{font-size:0!important;gap:0}#tray button{padding:0 12px!important}}
 /* fingers: the page follows them and comes to rest on a whole part, never past one */
 @media(hover:none){html{scroll-snap-type:y mandatory}.page{scroll-snap-align:start;scroll-snap-stop:always}}
+/* the project's code: the same drawn logo as on the last page, small, beside "Read more" */
+.code .hub{display:grid;place-items:center;width:44px;height:44px;padding:0;margin-left:-6px}#projects .pair .hub .place{display:block;width:34px!important;margin:0;overflow:visible}
