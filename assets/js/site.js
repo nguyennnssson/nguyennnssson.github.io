@@ -167,7 +167,7 @@ for(const m of['ink','warp'])Place.prototype[m]=Sketch.prototype[m];
 // only what is near the screen is kept in memory; it starts drawing when you reach it
 function tend(dt){let busy=false,fresh=0;for(const p of places){const r=p.rect();if(!r.width)continue;if(r.top<vh*1.5&&r.bottom>-vh*.6){
  // what is not on the screen yet is put down one drawing at a time, so nothing stutters
- if(!p.live_&&fresh++&&!calm.matches&&(r.top>vh||r.bottom<0)){busy=true;continue}p.open();if(!p.done&&!blank){if(calm.matches||r.bottom<0)p.step();else if(due(p.el,r))busy=p.run(dt)||busy}}else if(p.live_&&!p.gone&&(r.top>vh*3||r.bottom<-vh*2)){if(!p.done&&r.bottom<0)p.done=true;p.free()}}return busy}
+ if(!p.live_&&fresh++&&!calm.matches&&(r.top>vh||r.bottom<0)){busy=true;continue}p.open();if(!p.done&&!blank){if(calm.matches||r.bottom<0)p.step();else if(due(p.el,r))busy=p.run(dt)||busy}}else if(!touch){if(!p.live_){busy=true;if(!fresh++&&performance.now()-still>250&&store.done)p.open()}}else if(p.live_&&!p.gone&&(r.top>vh*3||r.bottom<-vh*2)){if(!p.done&&r.bottom<0)p.done=true;p.free()}}return busy}
 const LOGO=[[['python','Python'],['java','Java'],['cpp','C++'],['js','JavaScript'],['ts','TypeScript']],[['llm','LLMs'],['rag','RAG'],['embed','Embeddings'],['evals','Evaluation'],['chroma','ChromaDB']],[['fast','FastAPI'],['react','React'],['node','Node.js'],['nginx','Nginx'],['mqtt','MQTT']],[['git','Git'],['actions','GitHub Actions'],['docker','Docker'],['linux','Linux'],['esp','ESP-IDF']]];
 $('.row').forEach((r,i)=>r.innerHTML=LOGO[i].map(([d,n])=>`<button class="logo" aria-pressed="false"><span class="sk" data-d="${d}" data-s="1.5"></span><b>${n}</b></button>`).join(''));
 // the longer description waits behind "Read more" and takes the short line's place, so nothing on the page moves
@@ -177,13 +177,13 @@ for(const e of $('main p,main h3,main li,summary,.logo b,header a,footer')){cons
 const mv=document.getElementById('marks'),mx=mv.getContext('2d');let vw=0,vh=0;
 
 /* ---------- visitor's own marks ---------- */
-let tool=null,cur=null,strokes=[];
-function paint(s,a=0){const y=scrollY;for(let i=Math.max(1,a);i<s.p.length;i++){const p=s.p[i-1],q=s.p[i],L=Math.hypot(q[0]-p[0],q[1]-p[1]);if(Math.min(p[1],q[1])>y+vh+120||Math.max(p[1],q[1])<y-120)continue;const n=Math.max(1,L);
+let tool=null,cur=null,strokes=[],my=0,mh=0;
+function paint(s,a=0){const y=my;for(let i=Math.max(1,a);i<s.p.length;i++){const p=s.p[i-1],q=s.p[i],L=Math.hypot(q[0]-p[0],q[1]-p[1]);if(Math.min(p[1],q[1])>y+mh+120||Math.max(p[1],q[1])<y-120)continue;const n=Math.max(1,L);
  if(s.t==='rub'){eraseLine(mx,p,q,s.r);continue}
  mx.fillStyle=s.t==='red'?s.c:INK;for(let j=0;j<n;j++)specks(mx,p[0]+(q[0]-p[0])*j/n,p[1]+(q[1]-p[1])*j/n-y,2.4,.85,0,y&~0)}}
-function repaint(){mx.setTransform(DPR,0,0,DPR,0,0);mx.globalAlpha=1;mx.clearRect(0,0,vw,vh);const s0=seed;for(const s of strokes){seed=s.z;paint(s)}seed=s0}
+function repaint(){if(!strokes.length&&!repaint.on)return;repaint.on=strokes.length>0;my=Math.round(Math.max(0,Math.min(document.documentElement.scrollHeight-mh,scrollY-(mh-vh)/2)));mv.style.top=my+'px';mx.setTransform(DPR,0,0,DPR,0,0);mx.globalAlpha=1;mx.clearRect(0,0,vw,mh);const s0=seed;for(const s of strokes){seed=s.z;paint(s)}seed=s0}
 let size=44,boxes=null,lastRub=null,checked=0;const words=$('.w'),ring=document.getElementById('ring'),left=document.getElementById('left');
-function eraseLine(c,p,q,w){const y=scrollY;c.save();c.setTransform(DPR,0,0,DPR,0,0);c.globalAlpha=1;c.globalCompositeOperation='destination-out';c.lineCap='round';c.lineWidth=w;c.beginPath();c.moveTo(p[0],p[1]-y);c.lineTo(q[0]+.1,q[1]-y);c.stroke();c.restore()}
+function eraseLine(c,p,q,w){const y=my;c.save();c.setTransform(DPR,0,0,DPR,0,0);c.globalAlpha=1;c.globalCompositeOperation='destination-out';c.lineCap='round';c.lineWidth=w;c.beginPath();c.moveTo(p[0],p[1]-y);c.lineTo(q[0]+.1,q[1]-y);c.stroke();c.restore()}
 function rubArt(x,y){const R=size/2,a=lastRub||[x,y],L=Math.hypot(x-a[0],y-a[1]),n=Math.max(1,Math.ceil(L/(R*.5)));lastRub=[x,y];
  const Y=scrollY;if(!boxes)boxes=words.map(w=>{const b=w.getBoundingClientRect();return[(b.left+b.right)/2,(b.top+b.bottom)/2+Y,b.width]});const S=all.map(s=>[s,s.rect()]);
  for(let i=1;i<=n;i++){const X=a[0]+(x-a[0])*i/n,V=a[1]+(y-a[1])*i/n;for(const[s,r]of S)if(X>r.left-R-PAD&&X<r.right+R+PAD&&V>r.top-R-PAD&&V<r.bottom+R+PAD)s.rub(X-r.left,V-r.top,R);
@@ -193,7 +193,7 @@ function score(){if(blank)return;let got=0,sum=0;for(const s of all){if(s.stale)
 // nothing left on the paper: hand the pencil over
 let blank=null;
 function surprise(){cur=null;strokes=[];document.body.classList.add('blank');blank=document.createElement('div');blank.className='turn';blank.style.top=scrollY+vh*.26+'px';blank.innerHTML='<div class="ink" data-t="Your turn" data-z="190" data-w="4" data-s="1.8"></div><p role="status">You rubbed out the whole page, so the paper is yours. Draw something, or press Redraw to bring it all back.</p>';document.body.append(blank);setTool('red');repaint();setTimeout(()=>{if(!blank)return;for(const s of all){s.cx.save();s.cx.setTransform(1,0,0,1,0,0);s.cx.clearRect(0,0,s.cv.width,s.cv.height);s.cx.restore();s.done=true}new Sketch(blank.firstChild);wake()},550)}
-addEventListener('pointerdown',e=>{if(!tool||e.button||!e.isPrimary||e.target.closest(tool==='rub'?'a,#tray,.turn_':'a,button,#tray')||(e.pointerType==='mouse'&&tool!=='rub'&&e.target.closest('p,small,.when,footer')))return;if(e.clientX>document.documentElement.clientWidth)return;if(e.pointerType!=='touch')e.preventDefault();openInks(false);lastRub=null;boxes=null;cur={t:tool,c:pick,r:size,p:[[e.clientX,e.clientY+scrollY]],z:Math.floor(rnd()*1e9)+1};strokes.push(cur);if(tool==='rub')rubArt(e.clientX,e.clientY)});
+addEventListener('pointerdown',e=>{if(!tool||e.button||!e.isPrimary||e.target.closest(tool==='rub'?'a,#tray,.turn_':'a,button,#tray')||(e.pointerType==='mouse'&&tool!=='rub'&&e.target.closest('p,small,.when,footer')))return;if(e.clientX>document.documentElement.clientWidth)return;if(e.pointerType!=='touch')e.preventDefault();openInks(false);lastRub=null;boxes=null;cur={t:tool,c:pick,r:size,p:[[e.clientX,e.clientY+scrollY]],z:Math.floor(rnd()*1e9)+1};strokes.push(cur);if(strokes.length===1)repaint();if(tool==='rub')rubArt(e.clientX,e.clientY)});
 addEventListener('pointermove',e=>{if(!cur||!e.isPrimary)return;const ev=e.getCoalescedEvents?.()||[e];const a=cur.p.length;for(const v of ev.length?ev:[e]){if(!cur)return;cur.p.push([v.clientX,v.clientY+scrollY]);if(cur.t==='rub')rubArt(v.clientX,v.clientY)}if(!cur)return;mx.setTransform(DPR,0,0,DPR,0,0);paint(cur,a)});
 for(const n of['pointerup','pointercancel'])addEventListener(n,()=>{if(cur?.t==='rub')score();cur=null});
 function ringAt(e){const on=tool==='rub'&&e.pointerType!=='touch'&&!e.target.closest?.('#tray');ring.style.display=on?'block':'none';if(on){ring.style.width=ring.style.height=size+'px';ring.style.transform=`translate(${e.clientX-size/2}px,${e.clientY-size/2}px)`}}
@@ -224,37 +224,32 @@ const moon=document.getElementById('night');moon.setAttribute('aria-pressed',nig
 let turns=0;document.getElementById('fresh').onclick=()=>{turns-=360;document.querySelector('#fresh svg').style.transform=`rotate(${turns}deg)`;strokes=[];if(blank){const i=all.findIndex(s=>blank.contains(s.el));if(i>=0)all.splice(i,1);blank.remove();blank=null;document.body.classList.remove('blank')}for(const w of words)w.classList.remove('gone');left.textContent='0% rubbed out';repaint();dirty=true;for(const s of all){s.reset()}for(const b of birds)b.mode='away';title.classList.remove('on');wake()};
 setTool(tool);
 
-/* ---------- one part, one page: a flick of the wheel glides to the next ---------- */
-let pages=[],tops=[],highs=[],here=0,glide=null,rest,quiet=0,lastPush=0;
+/* ---------- one part, one page. the browser does the scrolling, nothing here holds it back or moves it along ---------- */
+let pages=[],tops=[],highs=[],here=0,still=0;
 const links=$('header a'),kids=new Map;
-function lay(){pages=$('.page');const y=scrollY;tops=pages.map(p=>Math.round(p.getBoundingClientRect().top+y));highs=pages.map(p=>p.offsetHeight);for(const p of pages)kids.set(p,$('[data-z]:not(.ink),[data-x]',p));here=near()}
+function lay(){pages=$('.page');const y=scrollY;tops=pages.map(p=>Math.round(p.getBoundingClientRect().top+y));highs=pages.map(p=>p.offsetHeight);for(const p of pages)kids.set(p,$('.rider',p));here=near()}
 // which page fills the screen, and how far it is from sitting still: -1 below, 0 in place, 1 gone
 function near(){let b=0,d=1e9;tops.forEach((t,i)=>{const o=Math.max(0,highs[i]-innerHeight),e=Math.max(t-scrollY,scrollY-t-o,0);if(e<d){d=e;b=i}});return b}
 const off=i=>{const d=scrollY-tops[i],o=Math.max(0,highs[i]-vh);return d<0?d/vh:d>o?(d-o)/vh:0};
-function go(i,ms,end){i=Math.max(0,Math.min(pages.length-1,i));const to=Math.min(tops[i]+(end?Math.max(0,highs[i]-vh):0),document.documentElement.scrollHeight-innerHeight);if(calm.matches){scrollTo({top:to,behavior:'instant'});return}if(Math.abs(to-scrollY)<2)return;glide={a:scrollY,b:to,t:performance.now(),ms:ms||Math.min(1500,820+Math.abs(to-scrollY)/vh*90)};wake()}
-function roll(now){if(!glide)return false;const u=Math.min(1,(now-glide.t)/glide.ms),e=u<.5?8*u**4:1-(-2*u+2)**4/2;scrollTo({top:glide.a+(glide.b-glide.a)*e,behavior:'instant'});if(u>=1){glide=null;quiet=now}return true}
-// parts of a page move at their own speed while it comes and goes
-function shift(){let h=near();pages.forEach((p,i)=>{const q=Math.max(-1,Math.min(1,off(i)));if(p.q_===q)return;p.q_=q;for(const e of kids.get(p)){if(Math.abs(q)<.002||calm.matches){e.style.transform=e.style.opacity=''}else{const x=+e.dataset.x||0,ride=e.className==='rider';e.style.transform=ride?`translate3d(${(q*vw*(q<0?.75:1.1)).toFixed(1)}px,0,0)`:`translate3d(${(-Math.abs(q)*-x*vw*.22).toFixed(1)}px,${(q*(e.dataset.z||0)*vh/700).toFixed(1)}px,0)`;if(!ride)e.style.opacity=Math.max(0,1-Math.abs(q)*1.35).toFixed(3)}}});
+function go(i){scrollTo({top:tops[i],behavior:calm.matches?'instant':'smooth'})}
+// the scooter rides along the road while its page comes and goes. everything else stays put on the paper
+const bar=document.querySelector('header');
+function shift(){let h=near();
+ // the cables hang behind the menu, so the menu has no paper of its own while the first projects page sits in place
+ bar.classList.toggle('bare',Math.abs(scrollY-yardTop())<vh*.05);pages.forEach((p,i)=>{const q=Math.max(-1,Math.min(1,off(i)));if(p.q_===q)return;p.q_=q;for(const e of kids.get(p)){e.style.transform=Math.abs(q)<.002||calm.matches?'':`translate3d(${(q*vw*(q<0?.75:1.1)).toFixed(1)}px,0,0)`}});
  if(h!==here||!links.lit){here=h;links.lit=true;const id=pages[h].id;for(const a of links)a.hash==='#'+id||pages[h].dataset.nav===a.hash||pages[h].querySelector(a.hash)?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current')}}
-const due=(el,r)=>{const p=el.pg||(el.pg=[...pages].reverse().find(p=>p.contains(el)));return(!p||p.getBoundingClientRect().top<vh*.5)&&r.top<vh*1.02};
-function settle(){if(glide||touch||calm.matches||cur)return;const i=near();if(Math.abs(off(i))>.003)go(i,520)}
-// room left to read on a page that is taller than the screen?
-function inside(dir){const i=near(),o=highs[i]-vh,d=scrollY-tops[i];return o>40&&(dir>0?d<o-2:d>2)?[i,dir>0?tops[i]+o:tops[i]]:null}
-addEventListener('wheel',e=>{if(sheet.open||e.ctrlKey||calm.matches||Math.abs(e.deltaX)>Math.abs(e.deltaY)||!e.deltaY)return;e.preventDefault();const now=performance.now(),d=e.deltaY*(e.deltaMode===1?32:e.deltaMode===2?vh:1),a=Math.abs(d),gap=now-lastPush;if(gap>260||Math.sign(d)!==push.s)push.sum=0;push.s=Math.sign(d);push.sum+=a;const fresh=gap>130||a>12&&a>push.a*1.4||(a>=100&&a===push.a&&now-quiet>180);push.a=a;lastPush=now;if(glide)return;
- const room=inside(d);if(room){const to=d>0?Math.min(room[1],scrollY+d):Math.max(room[1],scrollY+d);scrollTo({top:to,behavior:'instant'});quiet=now;push.in=now;return}if(now-push.in<260||now-quiet<60)return;if(fresh)push.go=true;if(!push.go||push.sum<20)return;push.go=false;push.sum=0;go(near()+Math.sign(d),0,d<0)},{passive:false});
-const push={a:0,in:0};
-addEventListener('keydown',e=>{if(sheet.open||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('input,.slider .slides'))return;const k=e.key,onButton=e.target.closest?.('button,summary,a');const dir=k==='ArrowDown'||k==='PageDown'||(k===' '&&!e.shiftKey&&!onButton)?1:k==='ArrowUp'||k==='PageUp'||(k===' '&&e.shiftKey&&!onButton)?-1:0;if(k==='Home'||k==='End'){e.preventDefault();go(k==='Home'?0:pages.length-1);return}if(!dir)return;e.preventDefault();if(glide)return;const room=inside(dir);if(room)scrollBy({top:dir*vh*.6,behavior:'smooth'});else go(near()+dir,0,dir<0)});
-for(const a of links)a.addEventListener('click',e=>{e.preventDefault();const t=document.querySelector(a.hash),i=pages.findIndex(p=>p===t||p.contains(t));if(touch&&!calm.matches)pages[i].scrollIntoView({behavior:'smooth'});else go(i)});
+const due=(el,r)=>{const p=el.pg||(el.pg=[...pages].reverse().find(p=>p.contains(el)));return(!p||p.getBoundingClientRect().top<vh*.7)&&r.top<vh*1.02};
+for(const a of links)a.addEventListener('click',e=>{e.preventDefault();const t=document.querySelector(a.hash),i=pages.findIndex(p=>p===t||p.contains(t));go(i)});
 {const u=document.querySelector('.slider .slides'),[a,b]=[document.querySelector('.prev'),document.querySelector('.next')],at=()=>{const i=Math.round(u.scrollLeft/(u.clientWidth-20));a.disabled=i<=0;b.disabled=i>=u.children.length-1};a.onclick=()=>u.scrollBy({left:-u.clientWidth,behavior:calm.matches?'instant':'smooth'});b.onclick=()=>u.scrollBy({left:u.clientWidth,behavior:calm.matches?'instant':'smooth'});u.addEventListener('scroll',at,{passive:true});at();
  // they slide on by themselves until somebody takes over
- let own=true;for(const n of['pointerdown','focusin','wheel'])u.parentElement.addEventListener(n,()=>own=false,{passive:true});let over=false;u.parentElement.addEventListener('pointerenter',()=>over=true);u.parentElement.addEventListener('pointerleave',()=>over=false);setInterval(()=>{const r=u.getBoundingClientRect();if(!own||over||calm.matches||touch||document.hidden||blank||glide||r.top<0||r.bottom>vh)return;const end=u.scrollLeft+u.clientWidth>=u.scrollWidth-4;u.scrollTo({left:end?0:u.scrollLeft+u.clientWidth,behavior:'smooth'})},4800)}
+ let own=true;for(const n of['pointerdown','focusin','wheel'])u.parentElement.addEventListener(n,()=>own=false,{passive:true});let over=false;u.parentElement.addEventListener('pointerenter',()=>over=true);u.parentElement.addEventListener('pointerleave',()=>over=false);setInterval(()=>{const r=u.getBoundingClientRect();if(!own||over||calm.matches||touch||document.hidden||blank||r.top<0||r.bottom>vh)return;const end=u.scrollLeft+u.clientWidth>=u.scrollWidth-4;u.scrollTo({left:end?0:u.scrollLeft+u.clientWidth,behavior:'smooth'})},4800)}
 
 
 // the resume, as a sheet on top of the page
 const sheet=document.getElementById('sheet');for(const b of $('.cv'))b.addEventListener('click',()=>{sheet.showModal();sheet.scrollTop=0});sheet.querySelector('button').addEventListener('click',()=>sheet.close());sheet.addEventListener('click',e=>{if(e.target===sheet)sheet.close()});
 
 /* ---------- birds ---------- */
-const sky=document.getElementById('sky'),sc=sky.getContext('2d'),birds=[],BODY=[-20,6,-6,3,6,6,12,16,13,23,7,28,1,24,-4,17,-13,11];
+const sky=document.getElementById('sky'),sc=sky.getContext('2d'),yard=document.getElementById('yard'),yc=yard.getContext('2d'),UPON=220,yardTop=()=>tops[pages.findIndex(p=>p.id==='projects')]||0,birds=[],BODY=[-20,6,-6,3,6,6,12,16,13,23,7,28,1,24,-4,17,-13,11];
 class Bird{
  constructor(col,k){this.col=col;this.k=k;this.mode='away';this.x=this.y=0;this.d=1;this.ph=Math.random()*6;this.peck=0;this.sq=0;this.next=null}
  // spot is a function, so a bird on something that moves moves with it
@@ -269,7 +264,7 @@ class Bird{
  draw(c,now){if(this.mode==='away')return;const k=this.k,air=this.mode==='air',hop=air&&this.kind==='hop',j=air?Math.floor(now/90):0;c.save();c.translate(this.x,this.y);c.scale(this.d*k,k*(1-.16*Math.sin(this.sq*3.14)));
   let a=0;if(air)a=hop?-.1:.42+Math.max(-.5,Math.min(.5,this.vy*.55));else if(this.peck)a=.75*Math.sin(this.peck*3.14)*Math.abs(Math.sin(this.peck*9));
   c.translate(-1,-11);c.rotate(a);c.translate(1,11);c.lineJoin=c.lineCap='round';c.strokeStyle=PEN;c.lineWidth=1.35/k*Math.max(1,Math.min(1.25,k));const w=(i)=>air?Math.sin(j*7.3+i*2.1)*.45:0;
-  const shape=(p,fill,shut=true)=>{const n=p.length/2,q=i=>[p[(i%n)*2]+w(i),-p[(i%n)*2+1]+w(i+5)];c.beginPath();const s=q(0),t=q(1);c.moveTo((s[0]+t[0])/2,(s[1]+t[1])/2);for(let i=1;i<=n;i++){const m=q(i),o=q(i+1);c.quadraticCurveTo(m[0],m[1],(m[0]+o[0])/2,(m[1]+o[1])/2)}c.closePath();if(fill){c.fillStyle=now_().paper;c.fill();if(tinted&&fill!==1){c.globalAlpha=.8;c.fillStyle=shade(fill);c.fill();c.globalAlpha=1}}c.stroke()},line=(...p)=>{c.beginPath();c.moveTo(p[0],-p[1]);for(let i=2;i<p.length;i+=2)c.lineTo(p[i],-p[i+1]);c.stroke()};
+  const shape=(p,fill,shut=true)=>{const n=p.length/2,q=i=>[p[(i%n)*2]+w(i),-p[(i%n)*2+1]+w(i+5)];c.beginPath();const s=q(0),t=q(1);c.moveTo((s[0]+t[0])/2,(s[1]+t[1])/2);for(let i=1;i<=n;i++){const m=q(i),o=q(i+1);c.quadraticCurveTo(m[0],m[1],(m[0]+o[0])/2,(m[1]+o[1])/2)}c.closePath();if(fill){c.fillStyle=now_().paper;c.fill();if(tinted&&fill.length){c.globalAlpha=.8;c.fillStyle=shade(fill);c.fill();c.globalAlpha=1}}c.stroke()},line=(...p)=>{c.beginPath();c.moveTo(p[0],-p[1]);for(let i=2;i<p.length;i+=2)c.lineTo(p[i],-p[i+1]);c.stroke()};
   const wing=(o,x,f)=>{const s=Math.sin(this.ph+o),z=hop?.62:1,m=s*17*z,t=s*30*z;shape([6+x,18,3+x,19+m*.7,-6+x,18+m,-17*z+x,15+t,-19*z+x,10+t*.8,-13+x,10+m*.55,-7+x,11],f);if(!f||f===1)return;line(-3+x,15+m*.35,-13*z+x,12+t*.75);line(1+x,15+m*.3,-8*z+x,13+t*.5)};
   if(air)wing(.35,5,1);else{line(0,5,1,0);line(4.500,5,5.500,0)}
   c.beginPath();c.moveTo(-17,-7);const up=this===guide?-13:0;c.lineTo(-31,air?-6:2+up);c.lineTo(-29,air?-2:4.500+up);c.lineTo(-14,-4);c.fillStyle=now_().paper;c.fill();c.stroke();
@@ -287,16 +282,16 @@ document.querySelector('nav').addEventListener('pointerleave',e=>dismiss(e.point
 // ... on the cables: the same curve the drawing uses
 // the birds keep left of the menu; on phones the menu is as wide as the page, so the cable hangs under it and they keep to its lower half
 const span=()=>{const w=document.documentElement.clientWidth;if(w<=760)return[.4,1-26/w];const b=document.querySelector('nav').getBoundingClientRect().left-34,a=document.querySelector('#projects h2').getBoundingClientRect().right+34;return[Math.max(30,Math.min(a,b-260))/w,b/w]},spot=i=>{const[a,b]=span();return a+(b-a)*[.12,.42,.86][i]};
-const perch=u=>()=>{const p=cable(places),r=p.rect(),n=r.width/p.k,x=u*n;return{x:r.left+x*p.k,y:r.top+(2+36*(1-((x-1250)/1250)**2)-1.5)*p.k,u}};
-function flock(){birds.push(guide,...trio);for(const b of trio)b.u=0;addEventListener('pointermove',e=>{if(e.pointerType==='touch'||calm.matches)return;for(const b of trio)if(b.mode==='sit'&&Math.hypot(e.clientX-b.x,e.clientY-b.y+14)<46){roam(b);wake()}});stir()}
+const perch=u=>()=>{const p=cable(places),r=p.rect(),n=r.width/p.k,x=u*n;return{x:r.left+x*p.k,y:r.top+scrollY-yardTop()+(2+36*(1-((x-1250)/1250)**2)-1.5)*p.k,u}};
+function flock(){birds.push(guide,...trio);for(const b of trio)b.u=0;addEventListener('pointermove',e=>{if(e.pointerType==='touch'||calm.matches)return;for(const b of trio)if(b.mode==='sit'&&Math.hypot(e.clientX-b.x,e.clientY+scrollY-yardTop()-b.y+14)<46){roam(b);wake()}});stir()}
 function free(){for(let n=0;n<30;n++){const[a,b]=span(),u=a+Math.random()*(b-a);if(trio.every(b=>Math.abs(b.u-u)*innerWidth>40))return u}return spot(1)}
 function roam(b){b.u=free();b.to(perch(b.u),'fly');b.up=60+Math.random()*90;b.ms=Math.max(b.ms,900);b.sway=(Math.random()-.5)*160}
 const at_=()=>{const i=pages.findIndex(p=>p.id==='projects');return i<0?1:Math.abs(off(i))};
 // now and then one of them hops along, turns round, pecks, or takes a turn in the air
-function stir(){clearTimeout(bored);bored=setTimeout(()=>{if(!document.hidden&&!blank&&!calm.matches&&at_()<.05){const L=trio.filter(b=>b.mode==='sit'),b=L[Math.floor(Math.random()*L.length)];if(b){const z=Math.random();if(z<.42)roam(b);else if(z<.72){const u=b.u+(Math.random()<.5?-1:1)*(.018+Math.random()*.02);const[lo,hi]=span();if(u>lo&&u<hi&&trio.every(o=>o===b||Math.abs(o.u-u)*innerWidth>40)){b.u=u;b.to(perch(u),'hop')}else b.peck=1}else if(z<.86)b.d*=-1;else b.peck=1;wake()}}stir()},1100+Math.random()*1900)}
-function fly(dt,now){const near=at_(),w=cable(places);const k=Math.max(.8,Math.min(1.3,(w.k||1)*1.02));trio.forEach((b,i)=>{b.k=k*(i===1?.92:1);if(near<.1&&w.done&&!blank&&(b.mode==='away'||b.gone)&&!b.late){if(calm.matches){b.u=spot(i);b.sit(perch(b.u));b.d=i===2?-1:1}else{b.late=setTimeout(()=>{b.late=null;if(at_()<.25&&!blank){b.gone=false;b.u=spot(i);b.arrive(perch(b.u),i===2?-1:1);wake()}},[60,320,700][i])}}
-  else if((near>.1||blank)&&b.mode!=='away'&&!b.gone){if(calm.matches)b.mode='away';else b.leave(i===2?1:-1)}});if(blank&&guide.mode!=='away'&&!guide.gone)guide.leave(1);
- let busy=false,any=false;for(const b of birds){if(b.run(dt))busy=true;if(b.mode!=='away')any=true}if(any||fly.on){sc.setTransform(DPR,0,0,DPR,0,0);sc.clearRect(0,0,vw,vh);for(const b of birds)b.draw(sc,now);fly.on=any}return busy}
+function stir(){clearTimeout(bored);bored=setTimeout(()=>{if(!document.hidden&&!blank&&!calm.matches&&at_()<.5){const L=trio.filter(b=>b.mode==='sit'),b=L[Math.floor(Math.random()*L.length)];if(b){const z=Math.random();if(z<.42)roam(b);else if(z<.72){const u=b.u+(Math.random()<.5?-1:1)*(.018+Math.random()*.02);const[lo,hi]=span();if(u>lo&&u<hi&&trio.every(o=>o===b||Math.abs(o.u-u)*innerWidth>40)){b.u=u;b.to(perch(u),'hop')}else b.peck=1}else if(z<.86)b.d*=-1;else b.peck=1;wake()}}stir()},1100+Math.random()*1900)}
+function fly(dt,now){const near=at_(),w=cable(places);const k=Math.max(.8,Math.min(1.3,(w.k||1)*1.02));trio.forEach((b,i)=>{b.k=k*(i===1?.92:1);if(near<.4&&w.done&&!blank&&(b.mode==='away'||b.gone)&&!b.late){if(calm.matches){b.u=spot(i);b.sit(perch(b.u));b.d=i===2?-1:1}else{b.late=setTimeout(()=>{b.late=null;if(at_()<.6&&!blank){b.gone=false;b.u=spot(i);b.arrive(perch(b.u),i===2?-1:1);wake()}},[60,320,700][i])}}
+  else if((near>.9||blank)&&b.mode!=='away'&&!b.gone){if(calm.matches)b.mode='away';else b.leave(i===2?1:-1)}});if(blank&&guide.mode!=='away'&&!guide.gone)guide.leave(1);
+ let busy=false,any=false;for(const b of birds){if(b.run(dt))busy=true;if(b.mode!=='away')any=true}if(busy||fly.on||dirty||any!==fly.any){sc.setTransform(DPR,0,0,DPR,0,0);sc.clearRect(0,0,vw,vh);guide.draw(sc,now);yard.style.top=yardTop()-UPON+'px';yc.setTransform(DPR,0,0,DPR,0,UPON*DPR);yc.clearRect(0,-UPON,vw,UPON+vh);for(const b of trio)b.draw(yc,now);fly.on=busy;fly.any=any}return busy}
 
 
 /* ---------- the loop: runs only while something is being drawn ---------- */
@@ -304,15 +299,15 @@ const pen=document.getElementById('pen');let penOn=false,px=0,py=0,raf=0,last=0,
 function wake(){if(!raf){last=performance.now();raf=requestAnimationFrame(tick)}}
 function tick(now){raf=0;const dt=Math.max(0,Math.min(90,now-last));last=now;let busy=false;
  if(calm.matches){shift();fly(0,now);tend(0);title.classList.add('on');for(const s of all){if(!s.place&&!s.done)s.step(1e9);s.live(now)}repaint();return}
- if(roll(now))busy=true;shift();if(tend(dt))busy=true;const act=[];for(const s of all)if(!s.place&&!s.done&&!(blank&&!blank.contains(s.el))){const r=s.rect();if(s.el.dataset.name&&store.ms<1300&&!store.done){busy=true;continue}if(s.el.dataset.name)title.classList.add('on');if(r.bottom<-80)s.step(1e9);else if(due(s.el,r)&&act.length<5)act.push(s)}
+ shift();if(tend(dt))busy=true;const act=[];for(const s of all)if(!s.place&&!s.done&&!(blank&&!blank.contains(s.el))){const r=s.rect();if(s.el.dataset.name&&store.ms<1300&&!store.done){busy=true;continue}if(s.el.dataset.name)title.classList.add('on');if(r.bottom<-80)s.step(1e9);else if(due(s.el,r)&&act.length<5)act.push(s)}
  for(const s of act){const sec=+s.el.dataset.s||1.1;s.step(Math.ceil(s.len/sec*dt/1000*(act.length>2?1.6:1)));busy=true}
- if(scrollY!==ly||dirty){repaint();ly=scrollY;dirty=false}
+ if(dirty||scrollY!==ly&&strokes.length&&(scrollY<my&&my>0||scrollY+vh>my+mh)){if(dirty)fly.on=true;repaint();dirty=false}ly=scrollY;
  // the pencil is only there while it writes
  const s=act.find(a=>a.tip&&a.t);pen.classList.toggle('away',!s);if(s){const r=s.rect(),X=r.left+s.tip[0]+s.ox-PAD,Y=r.top+s.tip[1]+s.oy-PAD,e=penOn?Math.min(1,dt/45):1;px+=(X-px)*e;py+=(Y-py)*e;pen.style.transform=`translate(${Math.min(px,vw-14)}px,${py}px)`}penOn=!!s;
  for(const q of all)if(q.live(now))busy=true;
  if(fly(dt,now))busy=true;
  if(busy)wake()}
-function fit(){vw=document.documentElement.clientWidth;vh=innerHeight;mv.width=vw*DPR;mv.height=vh*DPR;sky.width=vw*DPR;sky.height=vh*DPR;dirty=true}
+function fit(){vw=document.documentElement.clientWidth;vh=innerHeight;mh=Math.round(vh*2.2);mv.width=vw*DPR;mv.height=mh*DPR;mv.style.height=mh+'px';repaint.on=true;sky.width=vw*DPR;sky.height=Math.min(vh,170)*DPR;sky.style.height=Math.min(vh,170)+'px';yard.width=vw*DPR;yard.height=(UPON+vh*.75)*DPR;yard.style.height=UPON+vh*.75+'px';dirty=true}
 // paper: the same tooth, as a background
 function grain(){const c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),d=x.createImageData(N,N);for(let i=0;i<N*N;i++){d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=night?225:60;d.data[i*4+3]=(1-tooth[i])*7}x.putImageData(d,0,0);document.body.style.backgroundImage=`url(${c.toDataURL()})`;document.body.style.backgroundSize=N/DPR+'px'}grain();
 /* the first sheet: the store stands to the right with room around it, the name has the blank corner.
@@ -321,6 +316,6 @@ const title=$('.title')[0],stage=$('.stage')[0],side=()=>innerWidth/innerHeight>
 function seat(w,h){if(side()){const k=Math.min((h-(h<500?150:118))/856,w*.655/1010);return[k,w*.655-790*k,h-86-846*k]}const n=Math.min(w*.235,h*(w>=760?.105:.14)),k=Math.max(w/(w>=760?1230:1080),Math.min(w/800,(h-n-(w>=760?385:292))/868)),y=52-20*k;return[k,w/2-775*k,y+Math.max(0,h-90-y-888*k-n-125)*.45]}
 function heroFit(){const w=stage.clientWidth,h=stage.clientHeight,[k,x,y]=seat(w,h),n=title.querySelector('.ink'),s=side();title.classList.toggle('side',s);const gap=s?Math.min(w*.42,x+(318-Math.max(0,Math.min(1,Math.max((780-innerHeight)/130,(1.6-innerWidth/innerHeight)/.2)))*100)*k-w*.035):w-40;n.dataset.z=(s?Math.min(gap*.345,h*.25):Math.min(w*.235,h*(w>=760?.105:.14)))/(innerWidth<760?.78:1);n.dataset.w=Math.max(2.6,Math.min(6,w*(s?.0027:.007)));title.style.width=gap+'px';title.style.left=s?w*.035+'px':'20px';title.style.top=s?'':y+888*k+'px'}
 if(location.hostname==='localhost')Object.assign(window,{__a:all,__b:()=>birds,__n:()=>[here,tops],__t:places});fit();lay();heroFit();$('.ink,.sk').forEach(e=>new Sketch(e));$('.place').forEach(e=>new Place(e));const store=places.find(p=>p.big);flock();wake();
-addEventListener('scroll',()=>{wake();clearTimeout(rest);rest=setTimeout(settle,320)},{passive:true});calm.addEventListener('change',wake);
-let rw=innerWidth,rh=innerHeight,rt;addEventListener('resize',()=>{fit();wake();if(innerWidth===rw&&(touch||innerHeight===rh))return;rw=innerWidth;rh=innerHeight;clearTimeout(rt);rt=setTimeout(()=>{heroFit();for(const s of all)s.size();lay();scrollTo({top:tops[here]||0,behavior:'instant'});dirty=true;wake()},180)});
+addEventListener('scroll',()=>{still=performance.now();wake()},{passive:true});calm.addEventListener('change',wake);
+let rw=innerWidth,rh=innerHeight,rt;addEventListener('resize',()=>{fit();wake();if(innerWidth===rw&&(touch||innerHeight===rh))return;rw=innerWidth;rh=innerHeight;clearTimeout(rt);rt=setTimeout(()=>{const at=(scrollY-tops[here])/highs[here];heroFit();for(const s of all)s.size();const h=here;lay();scrollTo({top:tops[h]+at*highs[h]||0,behavior:'instant'});dirty=true;wake()},180)});
 new ResizeObserver(()=>{lay();dirty=true;wake()}).observe(document.querySelector('main'));
