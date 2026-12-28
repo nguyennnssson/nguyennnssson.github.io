@@ -5,6 +5,9 @@ from balcony import balcony
 YEL, GRN, RED, BLU, LEAF, TIN, SHA, ORA, TEA = '#f0b52b', '#2f8064', '#d4432f', '#3b6fb0', '#7da35a', '#a9bcc4', '#8f8ba3', '#ee8a35', '#c97f3c'
 
 
+SAGE, STRAW, BLUSH, DUSK, LILAC = '#b3cba6', '#ecd08e', '#e9b3a8', '#a6c0d8', '#c7b8d6'      # clothes: pale, and never the same next to each other
+
+
 def shutter(*a, **k): as_(1, shutter_, *a, **k)
 def shutter_(x, y, w, h, c=GRN):
     white(rect(x, y, x + w, y + h)); wash(rect(x, y, x + w, y + h), c, (U(-2, 2), U(-2, 2)), 2); pl(rect(x, y, x + w, y + h), 1.7, 5); ln((x + 3, y + h * .5), (x + w - 3, y + h * .5), 1.4, 1); n = int(h / 5.2)
@@ -121,8 +124,8 @@ def tea():
     for x in (598, 716, 826): white(affinity.scale(Point(x, 588).buffer(1), 12, 9)); cv([(x - 13, 590), (x - 8, 580), (x, 577), (x + 8, 580), (x + 13, 590)], 1.6, .2); ln((x - 14, 590), (x + 14, 590), 1.6, 2); ln((x, 577), (x, 560), 1.4, 1); cv([(x - 5, 591), (x, 598), (x + 5, 591)], 1.3, .1)
     # who is behind the counter
     for x, kd in ((652, 0), (768, 1)):
-        if kd: one(x, 806, 98, Pose((0, .92, 0), chest=(.12, 0, 0), head=(.06, -.35, 0), hand=((-.16, .72, .26), (.15, .72, .26)), elbow=((-1, -.6, -.2), (1, -.6, -.2)), grip=((None, None, .3), (None, None, .3))), (rig('male_old', 1.66), dict(top=wear('male_old', 1.66, 'top', sleeve=.44, loose=.9))), turn=math.pi / 2, hair='old', legs=None, w=1.5, face={**face.MOOD['smile'], 'gaze': (-.4, -.3)})
-        else: one(x, 806, 98, Pose((0, .88, 0), chest=(.08, 0, 0), head=(.1, .3, 0), hand=((-.13, .74, .26), (.13, .74, .26)), elbow=((-1, -.6, -.2), (1, -.6, -.2)), grip=((None, None, .3), (None, None, .3))), (rig('female_young', 1.58), dict(top=wear('female_young', 1.58, 'top', sleeve=.4, loose=.75))), turn=math.pi / 2, hair='bun', legs=None, w=1.5, face={**face.MOOD['smile'], 'gaze': (.3, -.3)}, more=lambda s, a: hat(s, a, rig('female_young', 1.58), 'nonla'))
+        if kd: one(x, 806, 98, Pose((0, .92, 0), chest=(.12, 0, 0), head=(.06, -.35, 0), hand=((-.16, .72, .26), (.15, .72, .26)), elbow=((-1, -.6, -.2), (1, -.6, -.2)), grip=((None, None, .3), (None, None, .3))), (rig('male_old', 1.66), dict(top=wear('male_old', 1.66, 'top', sleeve=.44, loose=.9))), turn=math.pi / 2, hair='old', shirt=SAGE, legs=None, w=1.5, face={**face.MOOD['smile'], 'gaze': (-.4, -.3)})
+        else: one(x, 806, 98, Pose((0, .88, 0), chest=(.08, 0, 0), head=(.1, .3, 0), hand=((-.13, .74, .26), (.13, .74, .26)), elbow=((-1, -.6, -.2), (1, -.6, -.2)), grip=((None, None, .3), (None, None, .3))), (rig('female_young', 1.58), dict(top=wear('female_young', 1.58, 'top', sleeve=.4, loose=.75))), turn=math.pi / 2, hair='bun', shirt=STRAW, legs=None, w=1.5, face={**face.MOOD['smile'], 'gaze': (.3, -.3)}, more=lambda s, a: hat(s, a, rig('female_young', 1.58), 'nonla'))
     c = rect(536, 716, 884, 800); white(c); ln((526, 714), (894, 712), 2, 6, 1); ln((528, 724), (892, 723), 1.6, 6); zig(rect(538, 725, 882, 736), 4.2, 82, 1.5, 2)
     for i in range(1, 9): ln((536 + i * 38.6, 728), (536 + i * 38.6, 798), 1.5, 3)
     for x, w, h, k in ((560, 22, 34, None), (588, 16, 26, None), (694, 24, 36, ORA), (722, 18, 28, None), (826, 22, 32, None), (852, 17, 24, None)): jar(x, 713, w, h, k)
@@ -181,8 +184,8 @@ def street():
     # the glass is in the hand nearest to us, the other hand rests out of sight behind the leg
     m_ = lambda v, yl: tuple(x * (-1 if yl and n == 0 else 1) for n, x in enumerate(v)); sw = lambda a, b, yl: (b, a) if yl else (a, b)
     G_ = lambda yl, look: Pose((0, .43, 0), chest=(.16, 0, 0), head=(.06, look, 0), foot=((-.14, .09, .3), (.12, .09, .38)), knee=((-.25, 1, .3), (.25, 1, .3)), hand=sw(m_((-.15, .86, .32), yl), m_((.27, .44, .10), yl), yl), elbow=sw(m_((-.6, -1, -.2), yl), m_((.5, -.3, -1), yl), yl), grip=sw((m_((.7, .3, .5), yl), m_((.6, -.1, -.7), yl), 1.), (None, None, .3), yl))
-    stool(598, 848, BLU); one(596, 850, 100, G_(0, LK[0]), outfit('female_young', 1.6, top=dict(sleeve=.38, loose=.8)), turn=.28, hair='tail', seat=(.33, .15), face='grin', more=drink('R'), legs=(3.6, 64, .6), w=1.5)
-    stool(742, 852, RED); one(744, 854, 100, G_(1, LK[1]), outfit('male_young', 1.7, top=dict(sleeve=.42, loose=.85)), yaw=math.pi + .34, turn=0, hair='short', seat=(.33, .15), face='smile', more=drink('L'), legs=(3.6, 64, .6), w=1.5)
+    stool(598, 848, BLU); one(596, 850, 100, G_(0, LK[0]), outfit('female_young', 1.6, top=dict(sleeve=.38, loose=.8)), turn=.28, hair='tail', shirt=BLUSH, seat=(.33, .15), face='grin', more=drink('R'), legs=(3.6, 64, .6), w=1.5)
+    stool(742, 852, RED); one(744, 854, 100, G_(1, LK[1]), outfit('male_young', 1.7, top=dict(sleeve=.42, loose=.85)), yaw=math.pi + .34, turn=0, hair='short', shirt=DUSK, seat=(.33, .15), face='smile', more=drink('L'), legs=(3.6, 64, .6), w=1.5)
 
 
 def pole():
@@ -200,7 +203,7 @@ def vendor():
     b.p = [(k, g, m, bl, [-v[0], *v[1:3], -v[3], *v[4:]] if k == 0 else [-v[0], *v[1:6], -v[6], *v[7:]]) for k, g, m, bl, v in b.p]; b.wires = [([(-a, y, z) for a, y, z in p], w) for p, w in b.wires]
     zig([(1040, 864), (1214, 862), (1246, 872), (1130, 880), (1062, 876)], 3.6, 3, 1.5, 9)
     p = Pose((0, .86, 0), pelvis=(.03, .08, 0), chest=(.1, -.08, 0), head=(.05, .5, 0), foot=((-.09, .14, -.3), (.08, .09, .24)), toes=((.5, 0), (-.12, 0)), hand=((-.15, 1.36, .27), (.27, .84, .14)), elbow=((-.7, -1, .1), (.4, -.2, -1)), grip=(((.3, .5, .3), (0, -.4, 1), 1.1), (None, None, 1.3)))
-    flat(b, 1118, 872, 114, tone=K, w=1.75); one(1121, 870, 112, p, outfit('female_young', 1.56, top=dict(sleeve=.7, loose=.75), low=dict(leg=.93, loose=1.1)), yaw=math.pi, turn=-.25, hair='bun', legs=(3.4, 66, .75), w=1.6, face='smile', more=lambda s, a: hat(s, a, rig('female_young', 1.56), 'nonla'))
+    flat(b, 1118, 872, 114, tone=K, w=1.75); one(1121, 870, 112, p, outfit('female_young', 1.56, top=dict(sleeve=.7, loose=.75), low=dict(leg=.93, loose=1.1)), yaw=math.pi, turn=-.25, hair='bun', shirt=LILAC, legs=(3.4, 66, .75), w=1.6, face='smile', more=lambda s, a: hat(s, a, rig('female_young', 1.56), 'nonla'))
 
 
 PINK, ROSE, IVY = '#e08bb0', '#d4567f', '#6f9a55'
@@ -209,19 +212,21 @@ PINK, ROSE, IVY = '#e08bb0', '#d4567f', '#6f9a55'
 def terrace():
     """the side of the house again, with somebody watering a balcony full of flowers. upstairs is lower than the street, so she is drawn a little smaller:
     she reaches three quarters of the door. it has its own dice, so the rest of the street stays as it was"""
-    was = R.getstate(); R.seed(6); floor, rail = 477, 412; no_cable(); bay = box(934, 317, 1092, 481)
+    was = R.getstate(); R.seed(6); floor, rail, sill = 478, 412, 467; no_cable(); bay = box(934, 317, 1092, 481)
     keep = [(c, L) for c, L in C if not (c == YEL and bay.contains(unary_union(L).centroid) and unary_union(L).bounds[0] > 925 and unary_union(L).bounds[1] < 400)]; keep = [(c, [q for m in L for q in parts(m.difference(bay))] if c == GRN else L) for c, L in keep]
     white(bay); C[:] = [c for c in keep if c[1]]; S[:] = [q for q in S if not box(924, 420, 1104, 481).contains(q[0])]
-    wash([(940, 312), (1010, 308), (1088, 309), (1090, 350), (1088, 420), (1089, 475), (1010, 476), (941, 475), (940, 400)], YEL, (0, 0), 7, .3)
-    # the door: the same shutters as the other windows upstairs, only down to the floor
-    white(rect(974, 318, 1036, floor)); dark(rect(977, 321, 1033, floor - 6), .85); pl(rect(973, 317, 1037, floor), 1.8, 7, True, .4); shutter(942, 319, 31, floor - 320); shutter(1037, 319, 31, floor - 320)
+    wash([(940, 312), (1010, 308), (1088, 309), (1090, 350), (1088, 420), (1089, 466), (1010, 467), (941, 466), (940, 400)], YEL, (0, 0), 7, .3)
+    # the door: the same shutters as the other windows upstairs, only down to the floor. the balcony comes out in front of it, so a strip of floor can be seen
+    white(rect(974, 318, 1036, sill)); dark(rect(977, 321, 1033, sill - 5), .85); pl(rect(973, 317, 1037, sill), 1.8, 7, True, .4); shutter(942, 319, 31, sill - 320); shutter(1037, 319, 31, sill - 320)
+    ln((938, sill), (1093, sill - .5), 1.3, 2)
     # two plants on the floor, behind the railing: one with big leaves, and a kumquat, the way they stand at every door before Tet
     leafy(949, floor - 13, 33); pot(949, floor, 19, 15)
     ln((1072, 464), (1071.5, 450), 1.8, 0); ln((1074.5, 464), (1073.5, 450), 1.4, 0); crown = unary_union([Point(1073 + a, 441 + b).buffer(q) for a, b, q in ((0, 0, 11), (-8, 4, 7.5), (8, 3, 8), (-4, -6, 7.5), (5, -7, 7))]); foliage(crown, 24); fruit(crown, 8); pot(1073, floor, 20, 15)
-    rx, ry = balcony(988, floor, (938, 322, 1092, floor)); iron(floor, rail)
+    # she stands out here, close to the rail and right beside the pot she waters
+    rx, ry = balcony(1020, floor - 2, (938, 322, 1092, floor + 4), 80); iron(floor, rail)
     # pots all along the rail
-    for x, w, c in ((944, 14, '#f0b52b'), (962, 13, ROSE), (rx + 12, 14, RED), (rx + 29, 13, '#f0b52b'), (rx + 46, 14, PINK), (rx + 62, 12, '#b48ad0')): flowers(x, rail + 9.5, w, 9, c, .86); [cv([(x + u, rail + 2), (x + u, rail - 2), (x + 1.4 + u, rail - 2.6)], 1.1, .1) for u in (-4, 4)]
-    water(rx - 1.6, ry - .5, rx + 11, rail - 6.5)
+    for x, w, c in ((944, 14, '#f0b52b'), (961, 13, ROSE), (978, 13, '#b48ad0'), (995, 13, '#f0b52b'), (rx + 6, 14, RED), (rx + 22.5, 13, PINK), (rx + 38, 12, '#f0b52b')): flowers(x, rail + 9.5, w, 9, c, .86); [cv([(x + u, rail + 2), (x + u, rail - 2), (x + 1.4 + u, rail - 2.6)], 1.1, .1) for u in (-4, 4)]
+    water(rx + .4, ry + .2, rx + 6, rail - 5)
     lantern(1053, 322, 9); garden_window(); R.setstate(was)
 
 
