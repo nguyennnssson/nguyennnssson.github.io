@@ -165,7 +165,9 @@ class Place{
 }
 for(const m of['ink','warp'])Place.prototype[m]=Sketch.prototype[m];
 // only what is near the screen is kept in memory; it starts drawing when you reach it
-function tend(dt){let busy=false;for(const p of places){const r=p.rect();if(!r.width)continue;if(r.top<vh*1.5&&r.bottom>-vh*.6){p.open();if(!p.done&&!blank){if(calm.matches||r.bottom<0)p.step();else if(due(p.el,r))busy=p.run(dt)||busy}}else if(p.live_&&!p.gone&&(r.top>vh*3||r.bottom<-vh*2)){if(!p.done&&r.bottom<0)p.done=true;p.free()}}return busy}
+function tend(dt){let busy=false,fresh=0;for(const p of places){const r=p.rect();if(!r.width)continue;if(r.top<vh*1.5&&r.bottom>-vh*.6){
+ // what is not on the screen yet is put down one drawing at a time, so nothing stutters
+ if(!p.live_&&fresh++&&!calm.matches&&(r.top>vh||r.bottom<0)){busy=true;continue}p.open();if(!p.done&&!blank){if(calm.matches||r.bottom<0)p.step();else if(due(p.el,r))busy=p.run(dt)||busy}}else if(p.live_&&!p.gone&&(r.top>vh*3||r.bottom<-vh*2)){if(!p.done&&r.bottom<0)p.done=true;p.free()}}return busy}
 const LOGO=[[['python','Python'],['java','Java'],['cpp','C++'],['js','JavaScript'],['ts','TypeScript']],[['llm','LLMs'],['rag','RAG'],['embed','Embeddings'],['evals','Evaluation'],['chroma','ChromaDB']],[['fast','FastAPI'],['react','React'],['node','Node.js'],['nginx','Nginx'],['mqtt','MQTT']],[['git','Git'],['actions','GitHub Actions'],['docker','Docker'],['linux','Linux'],['esp','ESP-IDF']]];
 $('.row').forEach((r,i)=>r.innerHTML=LOGO[i].map(([d,n])=>`<button class="logo" aria-pressed="false"><span class="sk" data-d="${d}" data-s="1.5"></span><b>${n}</b></button>`).join(''));
 // the longer description waits behind "Read more" and takes the short line's place, so nothing on the page moves
@@ -218,7 +220,7 @@ for(const c of['#c93a2b','#ee8a35','#f0b52b','#7da35a','#2f8064','#3b6fb0','#7a4
 addEventListener('keydown',e=>{if(e.key==='Escape')openInks(false)});setInk(hsv);
 
 document.getElementById('tint').onclick=e=>{tinted=!tinted;e.currentTarget.setAttribute('aria-pressed',tinted);for(const p of places)if(p.done&&(!tinted||calm.matches)){if(p.live_)p.whole()}else if(p.done&&p.d)p.again();else if(!tinted&&p.inked&&!p.done){p.done=true;if(p.live_)p.whole()}wake()};
-const moon=document.getElementById('night');moon.setAttribute('aria-pressed',night);moon.onclick=()=>{night=!night;inked();moon.setAttribute('aria-pressed',night);if(night)document.documentElement.dataset.mode='dark';else delete document.documentElement.dataset.mode;try{localStorage.setItem('mode',night?'dark':'light')}catch{}grain();for(const s of all)s.retone();repaint();dirty=true;wake()};
+const moon=document.getElementById('night');moon.setAttribute('aria-pressed',night);moon.onclick=()=>{night=!night;inked();moon.setAttribute('aria-pressed',night);if(night)document.documentElement.dataset.mode='dark';else delete document.documentElement.dataset.mode;try{localStorage.setItem('mode',night?'dark':'light')}catch{}grain();for(const s of all){const r=s.rect();if(s.place&&s.done&&s.live_&&!s.gone&&(r.top>vh||r.bottom<0))s.free();else s.retone()}repaint();dirty=true;wake()};
 let turns=0;document.getElementById('fresh').onclick=()=>{turns-=360;document.querySelector('#fresh svg').style.transform=`rotate(${turns}deg)`;strokes=[];if(blank){const i=all.findIndex(s=>blank.contains(s.el));if(i>=0)all.splice(i,1);blank.remove();blank=null;document.body.classList.remove('blank')}for(const w of words)w.classList.remove('gone');left.textContent='0% rubbed out';repaint();dirty=true;for(const s of all){s.reset()}for(const b of birds)b.mode='away';title.classList.remove('on');wake()};
 setTool(tool);
 

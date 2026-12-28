@@ -155,6 +155,6 @@ header:before{transition:opacity .35s}header:has(a[href="#projects"][aria-curren
 @media(max-height:500px) and (orientation:landscape){#projects>.place{top:49px}}
 
 /* dark: chalk on dark paper */
-[data-mode=dark] .place canvas{mix-blend-mode:normal}[data-mode=dark] canvas+canvas{mix-blend-mode:lighten}
-[data-mode=dark] #tray i{background:#c9c5b944}[data-mode=dark] #hex,[data-mode=dark] #tray #pans button{border-color:#c9c5b966}[data-mode=dark] #ring{border-color:#c9c5b9aa}[data-mode=dark] #sheet::backdrop{background:#000a}[data-mode=dark] #sheet img{filter:brightness(.8)}[data-mode=dark] #pen,[data-mode=dark] #tray svg{filter:brightness(.88)}
+[data-mode=dark] .place canvas{mix-blend-mode:normal}[data-mode=dark] canvas+canvas{mix-blend-mode:normal;z-index:-1}
+[data-mode=dark] #tray i{background:#c9c5b944}[data-mode=dark] #hex,[data-mode=dark] #tray #pans button{border-color:#c9c5b966}[data-mode=dark] #ring{border-color:#c9c5b9aa}[data-mode=dark] #sheet::backdrop{background:#000a}[data-mode=dark] #sheet img{filter:brightness(.8)}[data-mode=dark] :is(#pen,#tray) [fill="#fff"]{fill:#d9d6cc}
 @media(max-width:480px){#tray #tint,#tray #night,#tray #fresh{font-size:0!important;gap:0}#tray button{padding:0 12px!important}}
