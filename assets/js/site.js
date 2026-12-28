@@ -2,7 +2,10 @@ import {FONTS} from './letters.js';
 import {ART} from './drawings.js';
 
 const $=(s,r=document)=>[...r.querySelectorAll(s)],calm=matchMedia('(prefers-reduced-motion: reduce)'),touch=matchMedia('(hover: none)').matches;
-const PEN='#1f1c22',DPR=Math.min(devicePixelRatio||1,2),INK='#29292d',RED='#c93a2b',BLUE='#6fb0de';
+let PEN,INK,night=document.documentElement.dataset.mode==='dark';
+// by day ink on white paper; at night chalk on dark paper: shading steps back, and the rooms are lit
+const TONE={day:{pen:'#1f1c22',ink:'#29292d',dim:'#1f1c22',lamp:'#1f1c22',hair:'#1f1c22',face:'#1f1c22',paper:'#fbfbf9'},dark:{pen:'#e9e4d8',ink:'#ece7db',dim:'#77756f',lamp:'#d99a3a',hair:'#806b5b',face:'#2b2023',paper:'#191a20'}},now_=()=>TONE[night?'dark':'day'],inked=()=>{PEN=now_().pen;INK=now_().ink};inked();
+const DPR=Math.min(devicePixelRatio||1,2),RED='#c93a2b',BLUE='#6fb0de';
 const hand='Allure';FONTS.Allure.L=[617,[[262,300,330,322,440,380,560,466,652,566,704,664,690,718,640,724,566,676,484,574,414,440,356,300,300,160,244,30,190,-58,122,-104,52,-92,14,-44,34,12,96,34,176,16,276,-44,392,-112,506,-164,622,-186,728,-172,806,-122,848,-44]]];FONTS.Allure['k.']=[356,[...FONTS.Allure.k[1].slice(0,2),[139,249,186,44,258,-85,362,-148,448,-150,530,-110,592,-34]]];
 
 /* ---------- pencil: every line is thousands of specks caught on paper tooth ---------- */
@@ -65,10 +68,14 @@ function LOGOS(){const go=f=>()=>{const k=kit(),x=kit(),col=(p,c,a=-.8,o={})=>x.
 
 const DIG={};[...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'].forEach((c,i)=>DIG[c]=i);
 function reader(t){let i=0;const f=()=>{let v=0,m=1,d;do{d=DIG[t[i++]];v+=(d&31)*m;m*=32}while(d>31);return v&1?-(v+1)/2:v/2};f.more=()=>i<t.length;return f}
-function unfold(o){const num=reader(o.S),S=[];while(num.more()){const w=num()/10,n=num(),p=[];let x=0,y=0;for(let k=0;k<n;k++){x+=num();y+=num();p.push(x/5,y/5)}S.push({w,p})}
- return{w:o.w,h:o.h,S,C:o.C.map(([c,t])=>{const n=reader(t),q=new Path2D;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;while(n.more()){let x=0,y=0;for(let k=n(),i=0;i<k;i++){x+=n();y+=n();q[i?'lineTo':'moveTo'](x/2,y/2);x0=Math.min(x0,x/2);x1=Math.max(x1,x/2);y0=Math.min(y0,y/2);y1=Math.max(y1,y/2)}q.closePath()}return{c,q,x0,x1,y0,y1}})}}
+function unfold(o,solid){const num=reader(o.S),S=[];while(num.more()){const w=num()/10,n=num(),p=[];let x=0,y=0;for(let k=0;k<n;k++){x+=num();y+=num();p.push(x/5,y/5)}S.push({w,p})}
+ // what each stroke is for: a line, shading, or lamplight
+ if(!solid){const m=S.length-(o.P?.at(-1)[0]||0);for(let i=m;i<S.length;i++)S[i].z='dim'}{let i=0;for(let r=o.K||[],j=0;j<r.length;j+=2)for(let k=0;k<r[j+1];k++,i++)if(r[j])S[i].z=['','lamp','hair','face'][r[j]]}
+ return{w:o.w,h:o.h,S,...Object.fromEntries([['day',o.C],['dark',[...(o.N||[]).map(([c,t])=>[c,t,1]),...[...o.C].reverse()]]].map(([m,L])=>[m,L.map(([c,t,own])=>{const n=reader(t),q=new Path2D;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;while(n.more()){let x=0,y=0;for(let k=n(),i=0;i<k;i++){x+=n();y+=n();q[i?'lineTo':'moveTo'](x/2,y/2);x0=Math.min(x0,x/2);x1=Math.max(x1,x/2);y0=Math.min(y0,y/2);y1=Math.max(y1,y/2)}q.closePath()}return{c,own,q,x0,x1,y0,y1}})])),get C(){return night?tinted?this.dark:this.dark.filter(a=>a.own):tinted?this.day:[]}}}
 // watercolour: pigment settles unevenly, and gathers at the edge of a patch
-const washes={};function pigment(c,col){let p=washes[col];if(!p){const n=N*2,g=document.createElement('canvas');g.width=g.height=n;const x=g.getContext('2d'),m=document.createElement('canvas');m.width=m.height=9;const y=m.getContext('2d'),d=y.createImageData(9,9);for(let i=0;i<81;i++)d.data[i*4+3]=95+rnd()*150;for(let i=0;i<9;i++){d.data[(i*9+8)*4+3]=d.data[i*36+3];d.data[(72+i)*4+3]=d.data[i*4+3]}y.putImageData(d,0,0);x.imageSmoothingQuality='high';x.drawImage(m,.5,.5,8,8,0,0,n,n);const e=x.getImageData(0,0,n,n);for(let i=0;i<n*n;i++)e.data[i*4+3]=Math.min(255,e.data[i*4+3]*(.86+tooth[(i%N)+(Math.floor(i/n)%N)*N]*.26));x.putImageData(e,0,0);x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,n,n);p=washes[col]=c.createPattern(g,'repeat')}return p}
+const washes={};// at night the same paints, only deeper
+const dusk={};function shade(c){if(!night)return c;return dusk[c]||(dusk[c]=(()=>{let[h,s,v]=toHsv(c);const pale=s<.3&&v>.75;return toHex(h,Math.min(1,s*(pale?1.5:1.05)),pale?v*.62:Math.max(.42,v*.84))})())}
+function pigment(c,col){let p=washes[col];if(!p){const n=N*2,g=document.createElement('canvas');g.width=g.height=n;const x=g.getContext('2d'),m=document.createElement('canvas');m.width=m.height=9;const y=m.getContext('2d'),d=y.createImageData(9,9);for(let i=0;i<81;i++)d.data[i*4+3]=95+rnd()*150;for(let i=0;i<9;i++){d.data[(i*9+8)*4+3]=d.data[i*36+3];d.data[(72+i)*4+3]=d.data[i*4+3]}y.putImageData(d,0,0);x.imageSmoothingQuality='high';x.drawImage(m,.5,.5,8,8,0,0,n,n);const e=x.getImageData(0,0,n,n);for(let i=0;i<n*n;i++)e.data[i*4+3]=Math.min(255,e.data[i*4+3]*(.86+tooth[(i%N)+(Math.floor(i/n)%N)*N]*.26));x.putImageData(e,0,0);x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,n,n);p=washes[col]=c.createPattern(g,'repeat')}return p}
 const DRAW={
 ...LOGOS(),
 };
@@ -107,6 +114,7 @@ class Sketch{
   if(!v&&this.xon&&!this.pin){this.xv.style.transition='opacity .6s';this.xv.style.opacity=0;this.xon=false}wake()}
  over(v){if(v&&tool==='rub')return;this.hot=v;this.color(v||this.pin);if(!v&&this.base){this.warp(-1);this.base=null}wake()}
  sheet(){const x=this.xx;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,this.xv.width,this.xv.height);x.setTransform(DPR,0,0,DPR,this.ox*DPR,this.oy*DPR)}
+ retone(){if(this.base){this.warp(-1);this.base=null}const c=this.cx;c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-atop';c.globalAlpha=1;c.fillStyle=INK;c.fillRect(0,0,this.cv.width,this.cv.height);c.restore()}
  // whatever was rubbed out stays rubbed out
  hide(c){if(!this.gone)return;c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='destination-out';c.drawImage(this.gone,0,0);c.restore()}
  ink(){const n=80;tiny.clearRect(0,0,n,n);tiny.drawImage(this.cv,0,0,n,n);const d=tiny.getImageData(0,0,n,n).data;let a=0;for(let i=3;i<d.length;i+=4)a+=d[i];return a}
@@ -124,20 +132,22 @@ class Place{
  calm(){this.hot=0;if(this.base){this.warp(-1);this.base=null}}
  size(){const o=ART[this.n];this.W=this.el.clientWidth;if(this.big){this.H=this.el.clientHeight;[this.k,this.mx,this.my]=seat(this.W,this.H)}else{const k=this.k=Math.max(this.W/o.w,+this.el.dataset.k||0);this.H=Math.round(o.h*k);this.mx=/wires|road/.test(this.n)?0:(this.W-o.w*k)/2;this.my=0;this.el.style.height=this.H+'px'}this.wt=this.W*this.H/900;this.free();this.reset()}
  free(){this.base=null;this.cv.width=this.cv.height=1;this.live_=false}
- open(){if(this.live_)return;this.live_=true;if(!this.d)this.d=unfold(ART[this.n]);this.cv.width=this.W*SC;this.cv.height=this.H*SC;if(this.done)this.whole();else if(this.inked){this.i=0;this.inks(1e9)}}
+ open(){if(this.live_)return;this.live_=true;if(!this.d)this.d=unfold(ART[this.n],this.n==='github');this.cv.width=this.W*SC;this.cv.height=this.H*SC;if(this.done)this.whole();else if(this.inked){this.i=0;this.inks(1e9)}}
  wide(){this.cx.setTransform(1,0,0,1,0,0);this.cx.globalAlpha=1;this.cx.globalCompositeOperation='source-over'}
  set(){const c=this.cx;c.setTransform(SC*this.k,0,0,SC*this.k,SC*this.mx,SC*this.my);c.lineCap=c.lineJoin='round';c.globalAlpha=1;return c}
  reset(){this.done=false;this.inked=false;this.act=[];this.si=0;this.gd&&(this.gd.remove(),this.gd=null);this.i=this.j=this.jq=0;this.full=this.part=this.ms=this.hot=0;this.stale=false;this.gone=this.base=null;this.wide();this.cx.clearRect(0,0,this.cv.width,this.cv.height)}
- inks(n){const c=this.set(),S=this.d.S,lw=Math.max(.74,Math.min(1.5,this.k))/this.k;c.globalCompositeOperation='source-over';c.strokeStyle=PEN;while(this.i<Math.min(n,S.length)){const s=S[this.i++],p=s.p;c.lineWidth=s.w*lw;c.beginPath();c.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.stroke()}}
+ inks(n){const c=this.set(),S=this.d.S,lw=Math.max(.74,Math.min(1.5,this.k))/this.k;c.globalCompositeOperation='source-over';c.strokeStyle=PEN;while(this.i<Math.min(n,S.length)){const s=S[this.i++],p=s.p;c.strokeStyle=now_()[s.z]||PEN;c.lineWidth=s.w*lw;c.beginPath();c.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.stroke()}}
  // each patch is pulled across in one direction, like a loaded brush
- paints(f){const c=this.set(),C=tinted?this.d.C:[];c.globalCompositeOperation='multiply';while(this.j<C.length&&f>0){const m=Math.min(1-this.jq,f),a=C[this.j],w=a.x1-a.x0;c.save();if(this.jq||m<1){c.beginPath();c.rect(a.x0-3+(w+6)*this.jq,a.y0-3,(w+6)*m,a.y1-a.y0+6);c.clip()}c.fillStyle=pigment(c,a.c);c.globalAlpha=.86;c.fill(a.q,'evenodd');c.strokeStyle=a.c;c.globalAlpha=.3;c.lineWidth=1.6/this.k;c.stroke(a.q);c.restore();this.jq+=m;f-=m;if(this.jq>.999){this.j++;this.jq=0}}c.globalCompositeOperation='source-over'}
+ paints(f){const c=this.set(),C=this.d.C;c.globalCompositeOperation=night?'destination-over':'multiply';while(this.j<C.length&&f>0){const m=Math.min(1-this.jq,f),a=C[this.j],w=a.x1-a.x0;c.save();if(this.jq||m<1){c.beginPath();c.rect(a.x0-3+(w+6)*this.jq,a.y0-3,(w+6)*m,a.y1-a.y0+6);c.clip()}const col=a.own?a.c:shade(a.c);c.fillStyle=a.own?col:pigment(c,col);c.globalAlpha=a.own?1:night?.8:.86;c.fill(a.q,'evenodd');c.strokeStyle=col;c.globalAlpha=.3;c.lineWidth=1.6/this.k;c.stroke(a.q);c.restore();this.jq+=m;f-=m;if(this.jq>.999){this.j++;this.jq=0}}c.globalCompositeOperation='source-over'}
  whole(){this.base=null;this.act=[];if(this.gd)this.gd.classList.add('off');this.wide();this.cx.clearRect(0,0,this.cv.width,this.cv.height);this.i=this.j=this.jq=0;this.inks(1e9);this.paints(1e9);this.done=true;if(this.gone){this.wide();this.cx.globalCompositeOperation='destination-out';this.cx.drawImage(this.gone,0,0);this.wide()}}
  step(){if(this.live_)this.whole();this.done=true}
+ // day to night: what is on the paper already is put down again in the other tones
+ retone(){this.calm();if(!this.live_)return;if(this.done){this.whole();return}const n=this.i,f=this.j+this.jq;this.act=[];this.wide();this.cx.clearRect(0,0,this.cv.width,this.cv.height);this.i=this.j=this.jq=0;this.inks(n);if(f)this.paints(f)}
  // The order somebody would really draw it in: the generator sorts the lines into stages (big shapes, details,
  // people, what is behind, shading) and every line is pulled from end to end. Colour starts with the shading.
  sched(){const S=this.d.S,P=ART[this.n].P;let i=0,t=this.big?420:0;for(const[n,ms]of P){let sum=0;const L=S.slice(i,i+=n);for(const s of L){let l=0;const p=s.p;for(let q=2;q<p.length;q+=2)l+=Math.hypot(p[q]-p[q-2],p[q+1]-p[q-1]);s.l=l||1;sum+=s.c=(l+24)**.6}this.dim=t;let a=0;for(const s of L){s.t=t+ms*a/(sum||1);a+=s.c;s.dur=Math.min(620,70+s.l*1.15)}t+=ms}this.d.t=t+200}
  pull(){const c=this.set(),S=this.d.S,lw=Math.max(.74,Math.min(1.5,this.k))/this.k,now=this.ms;c.strokeStyle=PEN;while(this.i<S.length&&S[this.i].t<=now)this.act.push({s:S[this.i++],l:0,q:2,x:0});
-  this.act=this.act.filter(a=>{const s=a.s,p=s.p,u=Math.min(1,(now-s.t)/s.dur),to=s.l*(1-(1-u)**1.6);c.lineWidth=s.w*lw;c.beginPath();let first=true;while(a.q<p.length){const x=p[a.q-2],y=p[a.q-1],X=p[a.q],Y=p[a.q+1],l=Math.hypot(X-x,Y-y)||1e-6,f=a.x/l,g=Math.min(1,(to-a.l)/l);if(first){c.moveTo(x+(X-x)*f,y+(Y-y)*f);first=false}if(u<1&&g<1){const h=Math.max(f,g);c.lineTo(x+(X-x)*h,y+(Y-y)*h);a.x=h*l;break}c.lineTo(X,Y);a.l+=l;a.q+=2;a.x=0}c.stroke();return u<1})}
+  this.act=this.act.filter(a=>{const s=a.s,p=s.p,u=Math.min(1,(now-s.t)/s.dur),to=s.l*(1-(1-u)**1.6);c.strokeStyle=now_()[s.z]||PEN;c.lineWidth=s.w*lw;c.beginPath();let first=true;while(a.q<p.length){const x=p[a.q-2],y=p[a.q-1],X=p[a.q],Y=p[a.q+1],l=Math.hypot(X-x,Y-y)||1e-6,f=a.x/l,g=Math.min(1,(to-a.l)/l);if(first){c.moveTo(x+(X-x)*f,y+(Y-y)*f);first=false}if(u<1&&g<1){const h=Math.max(f,g);c.lineTo(x+(X-x)*h,y+(Y-y)*h);a.x=h*l;break}c.lineTo(X,Y);a.l+=l;a.q+=2;a.x=0}c.stroke();return u<1})}
  // two or three faint pencil lines first, gone once the ink is down
  guides(){const G=ART[this.n].G;if(!G)return;if(!this.gd){const g=this.gd=document.createElement('canvas');g.className='guide';g.width=this.W*SC;g.height=this.H*SC;this.el.append(g);const c=g.getContext('2d');c.setTransform(SC*this.k,0,0,SC*this.k,SC*this.mx,SC*this.my);c.strokeStyle='#8b8f9c';c.lineWidth=1.3/this.k;c.lineCap='round';this.gi=0}
   const c=this.gd.getContext('2d'),u=Math.min(1,this.ms/900),n=u*G.length;c.globalAlpha=.5;while(this.gi<n&&this.gi<G.length){const p=G[this.gi++];c.beginPath();c.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.stroke()}if(this.ms>this.dim*.55)this.gd.classList.add('off')}
@@ -145,7 +155,7 @@ class Place{
  again(){this.calm();this.done=false;this.inked=true;this.act=[];this.i=this.d?this.d.S.length:0;this.j=this.jq=0;this.ms=0}
  run(dt){if(this.done)return false;this.ms+=dt;if(this.d.t===undefined)this.sched();const ms=this.big?2600:1100;if(!this.inked){this.guides();this.pull();if(this.ms>this.dim+(this.big?500:150))this.paints(this.d.C.length*dt/ms)}else this.paints(this.d.C.length*dt/ms);
   if(this.gone&&this.inked){this.wide();this.cx.globalCompositeOperation='destination-out';this.cx.drawImage(this.gone,0,0);this.wide()}
-  if((this.inked||this.ms>=this.d.t&&!this.act.length)&&(!tinted||this.j>=this.d.C.length)){this.done=true;return false}return true}
+  if((this.inked||this.ms>=this.d.t&&!this.act.length)&&this.j>=this.d.C.length){this.done=true;return false}return true}
  rect(){return this.el.getBoundingClientRect()}
  rub(x,y,R){if(!this.live_)this.open();if(!this.done)this.step();this.calm();if(!this.full)this.full=this.ink()||1;if(!this.gone){const g=this.gone=document.createElement('canvas');g.width=this.cv.width;g.height=this.cv.height}for(const c of[this.gone.getContext('2d'),this.cx]){c.save();c.setTransform(SC,0,0,SC,0,0);if(c===this.cx)c.globalCompositeOperation='destination-out';c.fillStyle='#000';c.globalAlpha=1;c.beginPath();c.arc(x,y,R*.98,0,7);c.fill();c.restore()}this.stale=true}
  live(now){if(!this.hot||!this.done||!this.live_||calm.matches)return false;if(!this.base){const b=this.base=document.createElement('canvas');b.width=this.cv.width;b.height=this.cv.height;b.getContext('2d').drawImage(this.cv,0,0)}const f=Math.floor(now/150)%4;if(f!==this.f){this.f=f;this.warp(f)}return true}
@@ -205,6 +215,7 @@ for(const c of['#c93a2b','#ee8a35','#f0b52b','#7da35a','#2f8064','#3b6fb0','#7a4
 addEventListener('keydown',e=>{if(e.key==='Escape')openInks(false)});setInk(hsv);
 
 document.getElementById('tint').onclick=e=>{tinted=!tinted;e.currentTarget.setAttribute('aria-pressed',tinted);for(const p of places)if(p.done&&(!tinted||calm.matches)){if(p.live_)p.whole()}else if(p.done&&p.d)p.again();else if(!tinted&&p.inked&&!p.done){p.done=true;if(p.live_)p.whole()}wake()};
+const moon=document.getElementById('night');moon.setAttribute('aria-pressed',night);moon.onclick=()=>{night=!night;inked();moon.setAttribute('aria-pressed',night);if(night)document.documentElement.dataset.mode='dark';else delete document.documentElement.dataset.mode;try{localStorage.setItem('mode',night?'dark':'light')}catch{}grain();for(const s of all)s.retone();repaint();dirty=true;wake()};
 let turns=0;document.getElementById('fresh').onclick=()=>{turns-=360;document.querySelector('#fresh svg').style.transform=`rotate(${turns}deg)`;strokes=[];if(blank){const i=all.findIndex(s=>blank.contains(s.el));if(i>=0)all.splice(i,1);blank.remove();blank=null;document.body.classList.remove('blank')}for(const w of words)w.classList.remove('gone');left.textContent='0% rubbed out';repaint();dirty=true;for(const s of all){s.reset()}for(const b of birds)b.mode='away';title.classList.remove('on');wake()};
 setTool(tool);
 
@@ -253,10 +264,10 @@ class Bird{
  draw(c,now){if(this.mode==='away')return;const k=this.k,air=this.mode==='air',hop=air&&this.kind==='hop',j=air?Math.floor(now/90):0;c.save();c.translate(this.x,this.y);c.scale(this.d*k,k*(1-.16*Math.sin(this.sq*3.14)));
   let a=0;if(air)a=hop?-.1:.42+Math.max(-.5,Math.min(.5,this.vy*.55));else if(this.peck)a=.75*Math.sin(this.peck*3.14)*Math.abs(Math.sin(this.peck*9));
   c.translate(-1,-11);c.rotate(a);c.translate(1,11);c.lineJoin=c.lineCap='round';c.strokeStyle=PEN;c.lineWidth=1.35/k*Math.max(1,Math.min(1.25,k));const w=(i)=>air?Math.sin(j*7.3+i*2.1)*.45:0;
-  const shape=(p,fill,shut=true)=>{const n=p.length/2,q=i=>[p[(i%n)*2]+w(i),-p[(i%n)*2+1]+w(i+5)];c.beginPath();const s=q(0),t=q(1);c.moveTo((s[0]+t[0])/2,(s[1]+t[1])/2);for(let i=1;i<=n;i++){const m=q(i),o=q(i+1);c.quadraticCurveTo(m[0],m[1],(m[0]+o[0])/2,(m[1]+o[1])/2)}c.closePath();if(fill){c.fillStyle='#fbfbf9';c.fill();if(tinted&&fill!==1){c.globalAlpha=.8;c.fillStyle=fill;c.fill();c.globalAlpha=1}}c.stroke()},line=(...p)=>{c.beginPath();c.moveTo(p[0],-p[1]);for(let i=2;i<p.length;i+=2)c.lineTo(p[i],-p[i+1]);c.stroke()};
+  const shape=(p,fill,shut=true)=>{const n=p.length/2,q=i=>[p[(i%n)*2]+w(i),-p[(i%n)*2+1]+w(i+5)];c.beginPath();const s=q(0),t=q(1);c.moveTo((s[0]+t[0])/2,(s[1]+t[1])/2);for(let i=1;i<=n;i++){const m=q(i),o=q(i+1);c.quadraticCurveTo(m[0],m[1],(m[0]+o[0])/2,(m[1]+o[1])/2)}c.closePath();if(fill){c.fillStyle=now_().paper;c.fill();if(tinted&&fill!==1){c.globalAlpha=.8;c.fillStyle=fill;c.fill();c.globalAlpha=1}}c.stroke()},line=(...p)=>{c.beginPath();c.moveTo(p[0],-p[1]);for(let i=2;i<p.length;i+=2)c.lineTo(p[i],-p[i+1]);c.stroke()};
   const wing=(o,x,f)=>{const s=Math.sin(this.ph+o),z=hop?.62:1,m=s*17*z,t=s*30*z;shape([6+x,18,3+x,19+m*.7,-6+x,18+m,-17*z+x,15+t,-19*z+x,10+t*.8,-13+x,10+m*.55,-7+x,11],f);if(!f||f===1)return;line(-3+x,15+m*.35,-13*z+x,12+t*.75);line(1+x,15+m*.3,-8*z+x,13+t*.5)};
   if(air)wing(.35,5,1);else{line(0,5,1,0);line(4.500,5,5.500,0)}
-  c.beginPath();c.moveTo(-17,-7);const up=this===guide?-13:0;c.lineTo(-31,air?-6:2+up);c.lineTo(-29,air?-2:4.500+up);c.lineTo(-14,-4);c.fillStyle='#fbfbf9';c.fill();c.stroke();
+  c.beginPath();c.moveTo(-17,-7);const up=this===guide?-13:0;c.lineTo(-31,air?-6:2+up);c.lineTo(-29,air?-2:4.500+up);c.lineTo(-14,-4);c.fillStyle=now_().paper;c.fill();c.stroke();
   shape(BODY,this.col||1);line(12.500,25,18.500,22.500,13,20.500);c.fillStyle=PEN;c.beginPath();c.arc(8.500,-23.500,1.25,0,7);c.fill();
   if(air)wing(0,0,this.col||2);else{c.beginPath();c.moveTo(4,-17);c.quadraticCurveTo(-3,-6,-16,-8.500);c.quadraticCurveTo(-7,-17,4,-17);c.stroke();line(-1,12.500,-9,10);line(1,14.500,-6,13)}
   c.restore()}
@@ -298,7 +309,7 @@ function tick(now){raf=0;const dt=Math.max(0,Math.min(90,now-last));last=now;let
  if(busy)wake()}
 function fit(){vw=document.documentElement.clientWidth;vh=innerHeight;mv.width=vw*DPR;mv.height=vh*DPR;sky.width=vw*DPR;sky.height=vh*DPR;dirty=true}
 // paper: the same tooth, as a background
-{const c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),d=x.createImageData(N,N);for(let i=0;i<N*N;i++){d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=60;d.data[i*4+3]=(1-tooth[i])*7}x.putImageData(d,0,0);document.body.style.backgroundImage=`url(${c.toDataURL()})`;document.body.style.backgroundSize=N/DPR+'px'}
+function grain(){const c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),d=x.createImageData(N,N);for(let i=0;i<N*N;i++){d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=night?225:60;d.data[i*4+3]=(1-tooth[i])*7}x.putImageData(d,0,0);document.body.style.backgroundImage=`url(${c.toDataURL()})`;document.body.style.backgroundSize=N/DPR+'px'}grain();
 /* the first sheet: the store stands to the right with room around it, the name has the blank corner.
    Upright screens stack them. Returns scale and offset of the drawing. */
 const title=$('.title')[0],stage=$('.stage')[0],side=()=>innerWidth/innerHeight>1.15;

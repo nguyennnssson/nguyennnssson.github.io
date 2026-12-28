@@ -15,16 +15,16 @@ S, C, PAL = [], [], []                     # strokes (line, width), washes (colo
 
 def start(seed): S.clear(); C.clear(); R.seed(seed)
 FINE = [.74]                                # how fine the nib is
-PART, FILL = [0], [0]                       # which thing is being drawn (lower comes first), and is it shading or texture
+PART, FILL, KIND = [0], [0], [0]                       # which thing is being drawn (lower comes first), and is it shading or texture
 
 
 class Nib(float):
     """a line width that remembers what it was drawn for, so the page can draw things in a sensible order"""
-    def __new__(cls, v, part=0, fill=0): n = float.__new__(cls, v); n.part = part; n.fill = fill; return n
-    def __mul__(self, k): return Nib(float(self) * k, self.part, self.fill)
+    def __new__(cls, v, part=0, fill=0, kind=0): n = float.__new__(cls, v); n.part = part; n.fill = fill; n.kind = kind; return n
+    def __mul__(self, k): return Nib(float(self) * k, self.part, self.fill, self.kind)
 
 
-def put(p, w): S.append((LineString(p), Nib(w * FINE[0], PART[0], FILL[0]))) if len(p) > 1 else None
+def put(p, w): S.append((LineString(p), Nib(w * FINE[0], PART[0], FILL[0], KIND[0]))) if len(p) > 1 else None
 
 
 def as_(fill, f, *a, **k):
@@ -120,6 +120,20 @@ def zig_(p, gap=4, ang=90, w=1.5, rag=3, lift=.12, jit=.35, keep=1.):
 def dark(p, d=1., ang=90): zig(p, 2.7 / d, ang, 1.8, 2.5, .07); zig(p, 4.6 / d, ang + 2, 1.9, 5, .2); zig(p, 12 / d, ang - 3, 2.4, 6, .3)
 
 
+
+# by day all of it is the same ink. at night these get a tone of their own, see TONE in site.js
+N_LAMP, N_HAIR, N_FACE = 1, 2, 3
+
+
+def night(kind, f, *a, **k):
+    t = KIND[0]; KIND[0] = kind; r = f(*a, **k); KIND[0] = t; return r
+def lit(*a, **k): night(N_LAMP, dark, *a, **k)      # a room somebody is in: dark by day, and at night the lamp is on
+
+
+
+BARE, NIGHTSKIN = 'bare', '#c39c7f'     # skin: left as white paper by day, but dark paper would leave a hole there, so at night the page paints it
+
+
 def rim(g, w=1.7, amp=.6, gaps=.25):
     """go round a shape in a few strokes that do not quite meet"""
     for m in parts(g):
@@ -187,6 +201,7 @@ def nearest(L, at):
 
 def finish(name, w, h, folder='.', top=0, plan=None, guide=()):
     """plan(strokes) -> [(strokes, milliseconds)]; without one: outlines, front to back, then the shading"""
+    skin = [(NIGHTSKIN, L) for c, L in C if c == BARE]; C[:] = [q for q in C if q[0] != BARE]
     k = sorted(S, key=lambda q: (q[1].fill > 1, q[1].part)); k = [(flow(l) if n.fill < 2 else l, n) for l, n in k]
     P = plan(k) if plan else [([q for q in k if q[1].fill < 2], 1500), ([q for q in k if q[1].fill > 1], 700)]
     S[:] = [q for L, _ in P for q in L]; C.sort(key=lambda c: -sum(m.area for m in c[1])) if plan else None
@@ -195,8 +210,9 @@ def finish(name, w, h, folder='.', top=0, plan=None, guide=()):
     for l, wd in S:
         c = list(l.simplify(.16).coords); s += [round(wd * 10), len(c)]; x = y = 0
         for a, b in c: i, j = round(a * 5), round(b * 5); s += [i - x, j - y]; x, y = i, j
-    cs = []
-    for c, L in C:
+    if top: skin = [(c, [affinity.translate(m, 0, -top) for m in L]) for c, L in skin]
+    cs, day = [], len(C)
+    for c, L in C + skin:
         if c not in PAL: PAL.append(c)
         v = []
         for m in L:
@@ -204,7 +220,12 @@ def finish(name, w, h, folder='.', top=0, plan=None, guide=()):
                 q = list(r.coords); v.append(len(q)); x = y = 0
                 for a, b in q: i, j = round(a * 2), round(b * 2); v += [i - x, j - y]; x, y = i, j
         cs.append([c, pack(v)])
-    json.dump(dict(w=w, h=h, S=pack(s), C=cs, P=[[len(L), ms] for L, ms in P], **({'G': [[round(v) for q in g for v in q] for g in guide]} if guide else {})), open(f'{folder}/{name}.json', 'w'), separators=(',', ':')); print(name, len(S), 'strokes', len(pack(s)) // 1024, 'KB')
+    # what the strokes are at night: kind, how many, kind, how many
+    kinds = []
+    for _, n in S:
+        if not kinds or kinds[-2] != n.kind: kinds += [n.kind, 0]
+        kinds[-1] += 1
+    json.dump(dict(w=w, h=h, S=pack(s), C=cs[:day], P=[[len(L), ms] for L, ms in P], **({'N': cs[day:]} if skin else {}), **({'K': kinds} if any(kinds[::2]) else {}), **({'G': [[round(v) for q in g for v in q] for g in guide]} if guide else {})), open(f'{folder}/{name}.json', 'w'), separators=(',', ':')); print(name, len(S), 'strokes', len(pack(s)) // 1024, 'KB')
     svg = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}"><rect width="{w}" height="{h}" fill="#fdfdfb"/><g style="mix-blend-mode:multiply">']
     for c, L in C: svg.append(f'<path fill-rule="evenodd" fill="{c}" fill-opacity=".72" d="' + ''.join('M' + 'L'.join(f'{a:.1f} {b:.1f}' for a, b in r.coords) + 'Z' for m in L for r in [m.exterior, *m.interiors]) + '"/>')
     svg.append('</g><g fill="none" stroke="#1d1b20" stroke-linecap="round" stroke-linejoin="round">')

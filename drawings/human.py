@@ -439,6 +439,7 @@ def sketch(s, tone=None, shade=None, w=1.6, props=None, fold=1., paper=True, amp
     """draw everybody in the scene, and the furniture round them. tone: (who, part) -> colour; shade: (who, part) -> (gap, angle, how much)"""
     q = s.q; k = s.cam.k; Z = s.Z; cls = s.cls; key = cls * 1000 + s.who * 4 + np.where(cls == SHOE_, s.side, 0) + (s.who > 99) * 0; body = (cls > 0) & (cls != PROP_); outl = np.isin(s.who, list(getattr(s, 'outline', []))) & (cls == PROP_); mine = body | outl
     if paper: g = polys(cls > 0, s, 8); white(g)
+    g = polys(cls == SKIN_, s, 4); g.is_empty or C.append((BARE, parts(g)))
     # 1. where one thing ends in front of another
     edge = np.zeros(Z.shape, bool); hard = np.zeros(Z.shape, bool); Zf = np.where(Z > 1e8, 1e6, Z)
     for dy, dx in ((0, 1), (1, 0)):
@@ -460,7 +461,7 @@ def sketch(s, tone=None, shade=None, w=1.6, props=None, fold=1., paper=True, amp
         if kind == SKIN_ and hd < .5 and n < .075 * k * q and any(max(math.hypot(x - c_[0], y - c_[1]) for x, y in un_(l)) < .034 * k for c_ in (s.cam(m_)[0] for m_ in getattr(s, 'lids', []))): continue      # eyelids of the model, one stroke stands for the eye
         if kind == SKIN_ and hd < .5 and k < 125 and any(max(math.hypot(x - c_[0], y - c_[1]) for x, y in un_(l)) < .085 * k for c_ in (s.cam(m_[None])[0] for m_ in getattr(s, 'palms', []))): continue
         wd = w * (1.06 if hd > .5 else .8) * (.86 if kind == SKIN_ else 1); pts = un_(m); whole.append((pts, wd, kind))
-    for pts, wd, kind in whole: pen_line(pts, wd, amp if kind != SKIN_ else amp * .5)
+    for pts, wd, kind in whole: night(N_HAIR if kind == HAIR_ else 0, pen_line, pts, wd, amp if kind != SKIN_ else amp * .5)
     # 2. folds: dark valleys on the cloth
     if fold:
         cl = np.isin(cls, (TOP_, LOW_)); lit = np.where(cl, s.N[..., 2], 0); sg = .0085 * k * q; far_ = nd.distance_transform_edt(cl & ~nd.binary_dilation(edge, iterations=1)); wt = cl.astype('f4'); lit = nd.gaussian_filter(lit, sg) / np.maximum(nd.gaussian_filter(wt, sg), .05); gy, gx = np.gradient(lit); gyy, gyx = np.gradient(gy); _, gxx = np.gradient(gx); t = (gxx + gyy) / 2; dd = np.sqrt(((gxx - gyy) / 2) ** 2 + gyx ** 2); hi = (t + dd) * sg * sg
@@ -470,11 +471,11 @@ def sketch(s, tone=None, shade=None, w=1.6, props=None, fold=1., paper=True, amp
             m_ = smooth(l, 2.4 * q / 2); i = l.astype(int); st = hi[i[:, 0], i[:, 1]].mean(); o.append((st * len(l), un_(m_)))
         for _, pts in sorted(o, reverse=True, key=lambda a: a[0])[:int(26 * fold * max(1, s.people))]: pen_line(pts, w * .68, amp)
     # 3. faces
-    import face; face.draw_marks(s, w); face.neck(s, w)
+    import face; night(N_FACE, face.draw_marks, s, w); night(N_FACE, face.neck, s, w)
     # 4. colour, hair, shade
     for who in range(1, s.people + 1):
         m = (cls == HAIR_) & (s.who == who)
-        if m.any(): face.hair_(s, m, who, w, k)
+        if m.any(): night(N_HAIR, face.hair_, s, m, who, w, k)
         for part in (SKIN_, TOP_, LOW_, SHOE_, HAT_):
             c = tone and tone.get((who, part)); h = shade and shade.get((who, part))
             if not (c or h): continue

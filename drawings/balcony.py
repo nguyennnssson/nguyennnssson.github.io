@@ -41,13 +41,14 @@ def head(s, w, k, m, face_, tilt):
         near = [(40, 36), (34, 50), (30, 68), (26, 86), (29, 106), (34, 124), (31, 142), (23, 156), (22, 143), (14, 160), (2, 172), (6, 154), (-6, 162), (-14, 156), (-6, 142), (-10, 122), (-13, 102), (-6, 82), (-7, 60), (-3, 44), (14, 34)]
         strands = [[(29, 46), (23, 70), (18, 92), (25, 118), (22, 143)], [(16, 48), (11, 78), (6, 100), (15, 126), (7, 152)], [(3, 52), (1, 80), (-5, 104), (2, 130)]]
         nk = [(56, 90), (56, 106)]
-    hair = lambda g, L: (clean(g.difference(hat), HAIRC), [put(list(q.coords), w * .8) for q in lines(g.exterior.difference(hat))], [line(p, .6) for p in L])
+    hair = lambda g, L: (clean(g.difference(hat), HAIRC), [night(N_HAIR, put, list(q.coords), w * .8) for q in lines(g.exterior.difference(hat))], [night(N_HAIR, line, p, .6) for p in L])
     J = B(nk); pit = (n[0] + (.046 if side else .062) * k, n[1] + (.016 if side else .002) * k); neck = Polygon([*B([(20, 80)]), *H([(56, 84)]), J[1], pit, (n[0] - .05 * k, n[1] + .02 * k)]).buffer(0); G = [neck]
     if far: g = shape(B(far)); hair(g, [B([(79, 56), (74, 84), (73, 110)])]); G.append(g)
     clean(neck)
     col = [(n[0] - .062 * k, n[1] + .005 * k), (n[0] - .01 * k, n[1] + .034 * k), *([(n[0] + .030 * k, n[1] + .030 * k), (n[0] + .050 * k, n[1] + .014 * k)] if side else [(n[0] + .038 * k, n[1] + .026 * k), (n[0] + .071 * k, n[1] - .002 * k)])]; white(Point(n[0] + (.045 if side else .058) * k, n[1] + (.004 if side else -.008) * k).buffer((.030 if side else .020) * k)); low_ = [(x + (.004 if i > 2 else 0) * k, y + .021 * k) for i, (x, y) in enumerate(col)]; g = Polygon(curve(col, 1.5) + curve(low_, 1.5)[::-1]).buffer(0); clean(g); line(col, .75); line(low_, .75); line([*H([(60, 95)]), *(J[1:] if side else []), pit], .8); G.append(g)
-    skin = Polygon(curve(H(out), 1.5) + H(back)).buffer(0); clean(skin); G.append(skin); put(curve(H(out), 1.), w * .82)
+    skin = Polygon(curve(H(out), 1.5) + H(back)).buffer(0); clean(skin); C.append((BARE, parts(unary_union([skin, neck])))); G.append(skin); put(curve(H(out), 1.), w * .82)
     # the few marks a face this size can carry
+    KIND[0] = N_FACE
     if side:
         line(H([(66, 50.5), (71, 49.5), (76, 52)]), .75); line(H([(72.5, 51), (72.8, 53.5)]), .95)                       # lid and the dark of the eye under it
         lens = [(67.5, 46.5), (75, 45.5), (80, 47), (79.5, 54), (76, 59.5), (70.5, 58), (67.5, 52)]; line(H(lens + lens[:1]), .5); line(H([(67.5, 47.5), (46, 48)]), .5)
@@ -59,7 +60,7 @@ def head(s, w, k, m, face_, tilt):
         if face_ == 'three':
             line(H([(45.2, 52), (50, 50.3), (55, 52.4)]), .6); line(H([(50.6, 53.8), (50.9, 55.9)]), 1.); line(H([(68.3, 52), (72, 50.5), (75.8, 52)]), .6); line(H([(72.2, 53.6), (72.4, 55.6)]), 1.)      # looking down at what she is doing
         line(H([(66, 60), (69.6, 67), (66.5, 69.5)]), .6); line(H([(57, 78.5), (64, 81.5), (70, 78)]), .65)
-    g = shape(B(near)); hair(g, [B(p) for p in strands]); G.append(g)
+    KIND[0] = 0; g = shape(B(near)); hair(g, [B(p) for p in strands]); G.append(g)
     # the hat sits close to the skull. short fur, all lying away from the crown
     for g in (hat, *flap): clean(g, BLUE); g is hat or wash(g, BLUE, (0, 0), .2); fur(g, w * .62, m); G.append(g)
     return unary_union(G), skin

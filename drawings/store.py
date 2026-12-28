@@ -94,8 +94,8 @@ def upstairs():
     zig([(488, 337), (926, 335), (926, 344), (488, 348)], 4.6, 84, 1.5, 2)
     zig([(488, 340), (926, 336), (926, 352), (700, 350), (488, 356)], 3.4, 84, 1.5, 3); zig([(1080, 316), (1095, 316), (1096, 470), (1084, 470)], 5, 86, 1.4, 4); zig([(906, 350), (928, 350), (928, 470), (914, 470)], 5, 86, 1.4, 5)
     # windows: one open, one half shut, one shut
-    dark(rect(566, 366, 620, 450), .85); white([(596, 368), (619, 368), (616, 448), (604, 420)]); cv([(598, 368), (606, 410), (602, 448)], 1.4); cv([(610, 368), (612, 410), (609, 448)], 1.3); pl(rect(562, 362, 624, 452), 1.8, 7, True, .4); shutter(530, 364, 31, 86); shutter(625, 364, 31, 86)
-    dark(rect(752, 368, 806, 450), .85); pl(rect(748, 362, 810, 452), 1.8, 7, True, .4); shutter(716, 364, 31, 86); shutter(780, 364, 30, 86)
+    lit(rect(566, 366, 620, 450), .85); white([(596, 368), (619, 368), (616, 448), (604, 420)]); cv([(598, 368), (606, 410), (602, 448)], 1.4); cv([(610, 368), (612, 410), (609, 448)], 1.3); pl(rect(562, 362, 624, 452), 1.8, 7, True, .4); shutter(530, 364, 31, 86); shutter(625, 364, 31, 86)
+    lit(rect(752, 368, 806, 450), .85); pl(rect(748, 362, 810, 452), 1.8, 7, True, .4); shutter(716, 364, 31, 86); shutter(780, 364, 30, 86)
     q = affinity.scale(Point(766, 436).buffer(1), 9, 13); white(q); rim(q, 1.5); c = Point(766, 419).buffer(8.5); white(c); rim(c, 1.5); ln((763, 419), (763, 420), 1.6, 0); ln((769, 419), (769, 420), 1.6, 0); pl([(760, 416), (760, 408), (765, 413)], 1.4, 0, False); pl([(767, 413), (772, 408), (772, 416)], 1.4, 0, False); cv([(774, 444), (784, 442), (786, 434)], 1.4)
     dark(rect(1000, 344, 1040, 440), .8); pl(rect(996, 340, 1044, 474), 1.7, 6); shutter(968, 342, 27, 128); shutter(1045, 342, 27, 128)
     for i in range(17): x = 946 + i * 8.8; ln((x, 432), (x, 474), 1.4, 3)
@@ -114,7 +114,7 @@ def jar(x, y, w, h, c=None, full=.7):
 def tea():
     v = rect(508, 566, 908, 800); white(v)
     # the dark of the shop is one scribble; things on the shelves are left white in it
-    dark(rect(512, 566, 906, 744), .95)
+    lit(rect(512, 566, 906, 744), .95)
     for y, xs in ((632, (536, 880)), (682, (556, 868))):
         white(rect(xs[0], y, xs[1], y + 5)); ln((xs[0], y), (xs[1], y), 1.5, 4); ln((xs[0], y + 5), (xs[1], y + 5), 1.4, 4); x = xs[0] + 6; i = 0
         while x < xs[1] - 20:
@@ -217,7 +217,7 @@ def terrace():
     white(bay); C[:] = [c for c in keep if c[1]]; S[:] = [q for q in S if not box(924, 420, 1104, 481).contains(q[0])]
     wash([(940, 312), (1010, 308), (1088, 309), (1090, 350), (1088, 420), (1089, 466), (1010, 467), (941, 466), (940, 400)], YEL, (0, 0), 7, .3)
     # the door: the same shutters as the other windows upstairs, only down to the floor. the balcony comes out in front of it, so a strip of floor can be seen
-    white(rect(974, 318, 1036, sill)); dark(rect(977, 321, 1033, sill - 5), .85); pl(rect(973, 317, 1037, sill), 1.8, 7, True, .4); shutter(942, 319, 31, sill - 320); shutter(1037, 319, 31, sill - 320)
+    white(rect(974, 318, 1036, sill)); lit(rect(977, 321, 1033, sill - 5), .85); pl(rect(973, 317, 1037, sill), 1.8, 7, True, .4); shutter(942, 319, 31, sill - 320); shutter(1037, 319, 31, sill - 320)
     ln((938, sill), (1093, sill - .5), 1.3, 2)
     # two plants on the floor, behind the railing: one with big leaves, and a kumquat, the way they stand at every door before Tet
     leafy(949, floor - 13, 33); pot(949, floor, 19, 15)
