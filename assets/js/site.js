@@ -224,19 +224,27 @@ const moon=document.getElementById('night');moon.setAttribute('aria-pressed',nig
 let turns=0;document.getElementById('fresh').onclick=()=>{turns-=360;document.querySelector('#fresh svg').style.transform=`rotate(${turns}deg)`;strokes=[];if(blank){const i=all.findIndex(s=>blank.contains(s.el));if(i>=0)all.splice(i,1);blank.remove();blank=null;document.body.classList.remove('blank')}for(const w of words)w.classList.remove('gone');left.textContent='0% rubbed out';repaint();dirty=true;for(const s of all){s.reset()}for(const b of birds)b.mode='away';title.classList.remove('on');wake()};
 setTool(tool);
 
-/* ---------- one part, one page. the browser does the scrolling, nothing here holds it back or moves it along ---------- */
+/* ---------- one part, one page. the page follows the wheel right away and eases into place ---------- */
 let pages=[],tops=[],highs=[],here=0,still=0;
 const links=$('header a'),kids=new Map;
-function lay(){pages=$('.page');const y=scrollY;tops=pages.map(p=>Math.round(p.getBoundingClientRect().top+y));highs=pages.map(p=>p.offsetHeight);for(const p of pages)kids.set(p,$('.rider',p));here=near()}
+function lay(){pages=$('.page');const y=scrollY;tops=pages.map(p=>Math.round(p.getBoundingClientRect().top+y));highs=pages.map(p=>p.offsetHeight);for(const p of pages)kids.set(p,[$('.rider',p),$('[data-z]',p).filter(e=>!e.matches('.ink'))]);here=near()}
 // which page fills the screen, and how far it is from sitting still: -1 below, 0 in place, 1 gone
 function near(){let b=0,d=1e9;tops.forEach((t,i)=>{const o=Math.max(0,highs[i]-innerHeight),e=Math.max(t-scrollY,scrollY-t-o,0);if(e<d){d=e;b=i}});return b}
 const off=i=>{const d=scrollY-tops[i],o=Math.max(0,highs[i]-vh);return d<0?d/vh:d>o?(d-o)/vh:0};
-function go(i){scrollTo({top:tops[i],behavior:calm.matches?'instant':'smooth'})}
-// the scooter rides along the road while its page comes and goes. everything else stays put on the paper
+// the wheel only moves the goal; every frame the page closes the same share of what is left, so it starts at once and
+// stops softly. keys, the scroll bar and fingers are left to the browser, and whoever else scrolls wins
+let goal=null,was=0,pace=6.5;
+const end_=()=>document.documentElement.scrollHeight-innerHeight;
+function go(i){if(calm.matches||touch){scrollTo({top:tops[i],behavior:calm.matches?'instant':'smooth'});return}goal=Math.min(tops[i],end_());was=scrollY;pace=.4;wake()}
+addEventListener('wheel',e=>{if(e.defaultPrevented||sheet.open||e.ctrlKey||e.shiftKey||calm.matches||!e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY)||e.target.closest?.('#inks'))return;e.preventDefault();const d=e.deltaY*(e.deltaMode===1?32:e.deltaMode===2?vh:1);if(goal===null)was=scrollY;goal=Math.max(0,Math.min(end_(),(goal===null||pace<6?scrollY:goal)+d));pace=6.5;wake()},{passive:false});
+function follow(dt){if(goal===null)return false;const y=scrollY;if(Math.abs(y-was)>3){goal=null;return false}const left=goal-y;if(pace<6)pace=Math.min(5,pace+Math.min(dt,50)*.011);if(Math.abs(left)<.6){scrollTo({top:goal,behavior:'instant'});goal=null;return false}const step=left*(1-Math.exp(-pace*Math.min(dt,50)/1000));scrollTo({top:y+(Math.abs(step)<.5?Math.sign(left)*.5:step),behavior:'instant'});was=scrollY;if(was===y){goal=null;return false}return true}
+// tied to the scroll, forwards and back: the next page rises into place, the first one drifts behind, the scooter rides
 const bar=document.querySelector('header');
 function shift(){let h=near();
  // the cables hang behind the menu, so the menu has no paper of its own while the first projects page sits in place
- bar.classList.toggle('bare',Math.abs(scrollY-yardTop())<vh*.05);pages.forEach((p,i)=>{const q=Math.max(-1,Math.min(1,off(i)));if(p.q_===q)return;p.q_=q;for(const e of kids.get(p)){e.style.transform=Math.abs(q)<.002||calm.matches?'':`translate3d(${(q*vw*(q<0?.75:1.1)).toFixed(1)}px,0,0)`}});
+ bar.classList.toggle('bare',Math.abs(scrollY-yardTop())<vh*.05);pages.forEach((p,i)=>{const q=Math.max(-1,Math.min(1,off(i)));if(p.q_===q)return;p.q_=q;const[ride,parts]=kids.get(p),rest=calm.matches||touch;
+  for(const e of ride)e.style.transform=Math.abs(q)<.002||calm.matches?'':`translate3d(${(q*vw*(q<0?.75:1.1)).toFixed(1)}px,0,0)`;
+  parts.forEach((e,j)=>{let y=0,o=1;if(!rest){if(q<0){const u=Math.max(0,Math.min(1,(-q-.3-(j%3)*.04)/.6));y=u*u*(+e.dataset.z>0?.16:.1)*vh;o=1-u}else if(!i&&q>0){y=q*(+e.dataset.z>0?.2:.32)*vh;o=Math.max(0,1-q*1.1)}}e.style.transform=y>.2?`translate3d(0,${y.toFixed(1)}px,0)`:'';e.style.opacity=o<.995?o.toFixed(3):''})});
  if(h!==here||!links.lit){here=h;links.lit=true;const id=pages[h].id;for(const a of links)a.hash==='#'+id||pages[h].dataset.nav===a.hash||pages[h].querySelector(a.hash)?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current')}}
 const due=(el,r)=>{const p=el.pg||(el.pg=[...pages].reverse().find(p=>p.contains(el)));return(!p||p.getBoundingClientRect().top<vh*.7)&&r.top<vh*1.02};
 for(const a of links)a.addEventListener('click',e=>{e.preventDefault();const t=document.querySelector(a.hash),i=pages.findIndex(p=>p===t||p.contains(t));go(i)});
@@ -299,7 +307,7 @@ const pen=document.getElementById('pen');let penOn=false,px=0,py=0,raf=0,last=0,
 function wake(){if(!raf){last=performance.now();raf=requestAnimationFrame(tick)}}
 function tick(now){raf=0;const dt=Math.max(0,Math.min(90,now-last));last=now;let busy=false;
  if(calm.matches){shift();fly(0,now);tend(0);title.classList.add('on');for(const s of all){if(!s.place&&!s.done)s.step(1e9);s.live(now)}repaint();return}
- shift();if(tend(dt))busy=true;const act=[];for(const s of all)if(!s.place&&!s.done&&!(blank&&!blank.contains(s.el))){const r=s.rect();if(s.el.dataset.name&&store.ms<1300&&!store.done){busy=true;continue}if(s.el.dataset.name)title.classList.add('on');if(r.bottom<-80)s.step(1e9);else if(due(s.el,r)&&act.length<5)act.push(s)}
+ if(follow(dt))busy=true;shift();if(tend(dt))busy=true;const act=[];for(const s of all)if(!s.place&&!s.done&&!(blank&&!blank.contains(s.el))){const r=s.rect();if(s.el.dataset.name&&store.ms<1300&&!store.done){busy=true;continue}if(s.el.dataset.name)title.classList.add('on');if(r.bottom<-80)s.step(1e9);else if(due(s.el,r)&&act.length<5)act.push(s)}
  for(const s of act){const sec=+s.el.dataset.s||1.1;s.step(Math.ceil(s.len/sec*dt/1000*(act.length>2?1.6:1)));busy=true}
  if(dirty||scrollY!==ly&&strokes.length&&(scrollY<my&&my>0||scrollY+vh>my+mh)){if(dirty)fly.on=true;repaint();dirty=false}ly=scrollY;
  // the pencil is only there while it writes
