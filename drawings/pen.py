@@ -131,7 +131,7 @@ def lit(*a, **k): night(N_LAMP, dark, *a, **k)      # a room somebody is in: dar
 
 
 
-BARE, NIGHTSKIN = 'bare', '#c39c7f'     # skin: left as white paper by day, but dark paper would leave a hole there, so at night the page paints it
+BARE, NIGHTSKIN = 'bare', '#a78b76'     # skin: left as white paper by day, but dark paper would leave a hole there, so at night the page paints it
 
 
 def rim(g, w=1.7, amp=.6, gaps=.25):

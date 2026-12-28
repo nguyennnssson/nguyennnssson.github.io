@@ -3,8 +3,9 @@ import {ART} from './drawings.js';
 
 const $=(s,r=document)=>[...r.querySelectorAll(s)],calm=matchMedia('(prefers-reduced-motion: reduce)'),touch=matchMedia('(hover: none)').matches;
 let PEN,INK,night=document.documentElement.dataset.mode==='dark';
-// by day ink on white paper; at night chalk on dark paper: shading steps back, and the rooms are lit
-const TONE={day:{pen:'#1f1c22',ink:'#29292d',dim:'#1f1c22',lamp:'#1f1c22',hair:'#1f1c22',face:'#1f1c22',paper:'#fbfbf9'},dark:{pen:'#e9e4d8',ink:'#ece7db',dim:'#77756f',lamp:'#d99a3a',hair:'#806b5b',face:'#2b2023',paper:'#191a20'}},now_=()=>TONE[night?'dark':'day'],inked=()=>{PEN=now_().pen;INK=now_().ink};inked();
+// by day ink on white paper. at night soft chalk on charcoal paper: the paper is the middle tone, most lines are a quiet grey,
+// what is far away and what is shaded sinks into the paper, and only the lettering comes near white
+const TONE={day:{pen:'#1f1c22',ink:'#29292d',dim:'#1f1c22',lamp:'#1f1c22',hair:'#1f1c22',face:'#1f1c22',far:'#1f1c22',paper:'#fbfbf9'},dark:{pen:'#a5a298',ink:'#c9c5b9',dim:'#5f5f60',lamp:'#94714a',hair:'#6b5c50',face:'#2d2425',far:'#6c6c6b',paper:'#292a2e'}},now_=()=>TONE[night?'dark':'day'],inked=()=>{PEN=now_().pen;INK=now_().ink};inked();
 const DPR=Math.min(devicePixelRatio||1,2),RED='#c93a2b',BLUE='#6fb0de';
 const hand='Allure';FONTS.Allure.L=[617,[[262,300,330,322,440,380,560,466,652,566,704,664,690,718,640,724,566,676,484,574,414,440,356,300,300,160,244,30,190,-58,122,-104,52,-92,14,-44,34,12,96,34,176,16,276,-44,392,-112,506,-164,622,-186,728,-172,806,-122,848,-44]]];FONTS.Allure['k.']=[356,[...FONTS.Allure.k[1].slice(0,2),[139,249,186,44,258,-85,362,-148,448,-150,530,-110,592,-34]]];
 
@@ -70,11 +71,13 @@ const DIG={};[...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789
 function reader(t){let i=0;const f=()=>{let v=0,m=1,d;do{d=DIG[t[i++]];v+=(d&31)*m;m*=32}while(d>31);return v&1?-(v+1)/2:v/2};f.more=()=>i<t.length;return f}
 function unfold(o,solid){const num=reader(o.S),S=[];while(num.more()){const w=num()/10,n=num(),p=[];let x=0,y=0;for(let k=0;k<n;k++){x+=num();y+=num();p.push(x/5,y/5)}S.push({w,p})}
  // what each stroke is for: a line, shading, or lamplight
- if(!solid){const m=S.length-(o.P?.at(-1)[0]||0);for(let i=m;i<S.length;i++)S[i].z='dim'}{let i=0;for(let r=o.K||[],j=0;j<r.length;j+=2)for(let k=0;k<r[j+1];k++,i++)if(r[j])S[i].z=['','lamp','hair','face'][r[j]]}
+ if(!solid){const m=S.length-(o.P?.at(-1)[0]||0);for(let i=m;i<S.length;i++)S[i].z='dim';
+  // the houses behind the shop
+  if(o.P?.length>5)for(let n=o.P[4][0],i=m-n;i<m;i++)S[i].z='far'}{let i=0;for(let r=o.K||[],j=0;j<r.length;j+=2)for(let k=0;k<r[j+1];k++,i++)if(r[j])S[i].z=['','lamp','hair','face'][r[j]]}
  return{w:o.w,h:o.h,S,...Object.fromEntries([['day',o.C],['dark',[...(o.N||[]).map(([c,t])=>[c,t,1]),...[...o.C].reverse()]]].map(([m,L])=>[m,L.map(([c,t,own])=>{const n=reader(t),q=new Path2D;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;while(n.more()){let x=0,y=0;for(let k=n(),i=0;i<k;i++){x+=n();y+=n();q[i?'lineTo':'moveTo'](x/2,y/2);x0=Math.min(x0,x/2);x1=Math.max(x1,x/2);y0=Math.min(y0,y/2);y1=Math.max(y1,y/2)}q.closePath()}return{c,own,q,x0,x1,y0,y1}})])),get C(){return night?tinted?this.dark:this.dark.filter(a=>a.own):tinted?this.day:[]}}}
 // watercolour: pigment settles unevenly, and gathers at the edge of a patch
 const washes={};// at night the same paints, only deeper
-const dusk={};function shade(c){if(!night)return c;return dusk[c]||(dusk[c]=(()=>{let[h,s,v]=toHsv(c);const pale=s<.3&&v>.75;return toHex(h,Math.min(1,s*(pale?1.5:1.05)),pale?v*.62:Math.max(.42,v*.84))})())}
+const dusk={};function shade(c){if(!night)return c;return dusk[c]||(dusk[c]=(()=>{let[h,s,v]=toHsv(c);return toHex(h,s*.68,.36+v*.24)})())}
 function pigment(c,col){let p=washes[col];if(!p){const n=N*2,g=document.createElement('canvas');g.width=g.height=n;const x=g.getContext('2d'),m=document.createElement('canvas');m.width=m.height=9;const y=m.getContext('2d'),d=y.createImageData(9,9);for(let i=0;i<81;i++)d.data[i*4+3]=95+rnd()*150;for(let i=0;i<9;i++){d.data[(i*9+8)*4+3]=d.data[i*36+3];d.data[(72+i)*4+3]=d.data[i*4+3]}y.putImageData(d,0,0);x.imageSmoothingQuality='high';x.drawImage(m,.5,.5,8,8,0,0,n,n);const e=x.getImageData(0,0,n,n);for(let i=0;i<n*n;i++)e.data[i*4+3]=Math.min(255,e.data[i*4+3]*(.86+tooth[(i%N)+(Math.floor(i/n)%N)*N]*.26));x.putImageData(e,0,0);x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,n,n);p=washes[col]=c.createPattern(g,'repeat')}return p}
 const DRAW={
 ...LOGOS(),
@@ -264,7 +267,7 @@ class Bird{
  draw(c,now){if(this.mode==='away')return;const k=this.k,air=this.mode==='air',hop=air&&this.kind==='hop',j=air?Math.floor(now/90):0;c.save();c.translate(this.x,this.y);c.scale(this.d*k,k*(1-.16*Math.sin(this.sq*3.14)));
   let a=0;if(air)a=hop?-.1:.42+Math.max(-.5,Math.min(.5,this.vy*.55));else if(this.peck)a=.75*Math.sin(this.peck*3.14)*Math.abs(Math.sin(this.peck*9));
   c.translate(-1,-11);c.rotate(a);c.translate(1,11);c.lineJoin=c.lineCap='round';c.strokeStyle=PEN;c.lineWidth=1.35/k*Math.max(1,Math.min(1.25,k));const w=(i)=>air?Math.sin(j*7.3+i*2.1)*.45:0;
-  const shape=(p,fill,shut=true)=>{const n=p.length/2,q=i=>[p[(i%n)*2]+w(i),-p[(i%n)*2+1]+w(i+5)];c.beginPath();const s=q(0),t=q(1);c.moveTo((s[0]+t[0])/2,(s[1]+t[1])/2);for(let i=1;i<=n;i++){const m=q(i),o=q(i+1);c.quadraticCurveTo(m[0],m[1],(m[0]+o[0])/2,(m[1]+o[1])/2)}c.closePath();if(fill){c.fillStyle=now_().paper;c.fill();if(tinted&&fill!==1){c.globalAlpha=.8;c.fillStyle=fill;c.fill();c.globalAlpha=1}}c.stroke()},line=(...p)=>{c.beginPath();c.moveTo(p[0],-p[1]);for(let i=2;i<p.length;i+=2)c.lineTo(p[i],-p[i+1]);c.stroke()};
+  const shape=(p,fill,shut=true)=>{const n=p.length/2,q=i=>[p[(i%n)*2]+w(i),-p[(i%n)*2+1]+w(i+5)];c.beginPath();const s=q(0),t=q(1);c.moveTo((s[0]+t[0])/2,(s[1]+t[1])/2);for(let i=1;i<=n;i++){const m=q(i),o=q(i+1);c.quadraticCurveTo(m[0],m[1],(m[0]+o[0])/2,(m[1]+o[1])/2)}c.closePath();if(fill){c.fillStyle=now_().paper;c.fill();if(tinted&&fill!==1){c.globalAlpha=.8;c.fillStyle=shade(fill);c.fill();c.globalAlpha=1}}c.stroke()},line=(...p)=>{c.beginPath();c.moveTo(p[0],-p[1]);for(let i=2;i<p.length;i+=2)c.lineTo(p[i],-p[i+1]);c.stroke()};
   const wing=(o,x,f)=>{const s=Math.sin(this.ph+o),z=hop?.62:1,m=s*17*z,t=s*30*z;shape([6+x,18,3+x,19+m*.7,-6+x,18+m,-17*z+x,15+t,-19*z+x,10+t*.8,-13+x,10+m*.55,-7+x,11],f);if(!f||f===1)return;line(-3+x,15+m*.35,-13*z+x,12+t*.75);line(1+x,15+m*.3,-8*z+x,13+t*.5)};
   if(air)wing(.35,5,1);else{line(0,5,1,0);line(4.500,5,5.500,0)}
   c.beginPath();c.moveTo(-17,-7);const up=this===guide?-13:0;c.lineTo(-31,air?-6:2+up);c.lineTo(-29,air?-2:4.500+up);c.lineTo(-14,-4);c.fillStyle=now_().paper;c.fill();c.stroke();
