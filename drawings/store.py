@@ -1,8 +1,7 @@
 """Trà Đá Phố Cổ on its own in the middle of the paper, with old Hanoi rooftops and cables behind it."""
-import sys
 from figures import *
 from folk import *
-from balcony import balcony, STONE
+from balcony import balcony
 YEL, GRN, RED, BLU, LEAF, TIN, SHA, ORA, TEA = '#f0b52b', '#2f8064', '#d4432f', '#3b6fb0', '#7da35a', '#a9bcc4', '#8f8ba3', '#ee8a35', '#c97f3c'
 
 
@@ -204,44 +203,72 @@ def vendor():
     flat(b, 1118, 872, 114, tone=K, w=1.75); one(1121, 870, 112, p, outfit('female_young', 1.56, top=dict(sleeve=.7, loose=.75), low=dict(leg=.93, loose=1.1)), yaw=math.pi, turn=-.25, hair='bun', legs=(3.4, 66, .75), w=1.6, face='smile', more=lambda s, a: hat(s, a, rig('female_young', 1.56), 'nonla'))
 
 
-KIND = sys.argv[1] if len(sys.argv) > 1 else 'iron'      # which balcony: stone or iron
+PINK, ROSE, IVY = '#e08bb0', '#d4567f', '#6f9a55'
+
+
 def terrace():
-    """the side of the house again, with somebody on the balcony. upstairs is lower than the street, so she is drawn a little smaller: standing up she would
-    reach three quarters of the door. it has its own dice, so the rest of the street stays as it was"""
-    was = R.getstate(); R.seed(6); floor, rail = 477, 426; no_cable(); bay = box(934, 317, 1092, 503 if KIND == 'stone' else 481)
+    """the side of the house again, with somebody watering a balcony full of flowers. upstairs is lower than the street, so she is drawn a little smaller:
+    she reaches three quarters of the door. it has its own dice, so the rest of the street stays as it was"""
+    was = R.getstate(); R.seed(6); floor, rail = 477, 412; no_cable(); bay = box(934, 317, 1092, 481)
     keep = [(c, L) for c, L in C if not (c == YEL and bay.contains(unary_union(L).centroid) and unary_union(L).bounds[0] > 925 and unary_union(L).bounds[1] < 400)]; keep = [(c, [q for m in L for q in parts(m.difference(bay))] if c == GRN else L) for c, L in keep]
-    white(bay); C[:] = [c for c in keep if c[1]]; S[:] = [q for q in S if not box(924, 420, 1104, 512 if KIND == 'stone' else 481).contains(q[0])]
-    wash([(942, 312), (1070, 306), (1086, 350), (1080, 420), (1084, 474), (960, 474), (946, 400)], YEL, (0, 0), 7, .3); zig([(1081, 318), (1093, 318), (1094, 422), (1085, 422)], 5, 86, 1.4, 3)
+    white(bay); C[:] = [c for c in keep if c[1]]; S[:] = [q for q in S if not box(924, 420, 1104, 481).contains(q[0])]
+    wash([(940, 312), (1010, 308), (1088, 309), (1090, 350), (1088, 420), (1089, 475), (1010, 476), (941, 475), (940, 400)], YEL, (0, 0), 7, .3)
     # the door: the same shutters as the other windows upstairs, only down to the floor
     white(rect(974, 318, 1036, floor)); dark(rect(977, 321, 1033, floor - 6), .85); pl(rect(973, 317, 1037, floor), 1.8, 7, True, .4); shutter(942, 319, 31, floor - 320); shutter(1037, 319, 31, floor - 320)
-    rx, ry = balcony(986, floor, (938, 322, 1092, floor)); (stone if KIND == 'stone' else iron)(floor, rail)
-    # her flowers: small clay pots standing on the stone, or hooked on the iron
-    foot, h, z = (rail, 7, .6) if KIND == 'stone' else (rail + 9.5, 9, .86); x = rx + 13
-    for w, c in ((14, RED), (12.5, '#f0b52b'), (13.5, '#d977a0')):
-        flowers(x, foot, w, h, c, z); x += 18.5
-        if KIND == 'iron': [cv([(x - 18.5 + u, rail + 2), (x - 18.5 + u, rail - 2), (x - 17 + u, rail - 2.6)], 1.1, .1) for u in (-4, 4)]
-    water(rx - 1.6, ry - .5, rx + 12, foot - h - 7 * z); R.setstate(was)
+    # two plants on the floor, behind the railing: one with big leaves, and a kumquat, the way they stand at every door before Tet
+    leafy(949, floor - 13, 33); pot(949, floor, 19, 15)
+    ln((1072, 464), (1071.5, 450), 1.8, 0); ln((1074.5, 464), (1073.5, 450), 1.4, 0); crown = unary_union([Point(1073 + a, 441 + b).buffer(q) for a, b, q in ((0, 0, 11), (-8, 4, 7.5), (8, 3, 8), (-4, -6, 7.5), (5, -7, 7))]); foliage(crown, 24); fruit(crown, 8); pot(1073, floor, 20, 15)
+    rx, ry = balcony(988, floor, (938, 322, 1092, floor)); iron(floor, rail)
+    # pots all along the rail
+    for x, w, c in ((944, 14, '#f0b52b'), (962, 13, ROSE), (rx + 12, 14, RED), (rx + 29, 13, '#f0b52b'), (rx + 46, 14, PINK), (rx + 62, 12, '#b48ad0')): flowers(x, rail + 9.5, w, 9, c, .86); [cv([(x + u, rail + 2), (x + u, rail - 2), (x + 1.4 + u, rail - 2.6)], 1.1, .1) for u in (-4, 4)]
+    water(rx - 1.6, ry - .5, rx + 11, rail - 6.5)
+    lantern(1053, 322, 9); garden_window(); R.setstate(was)
+
+
+def garden_window():
+    """two pots of flowers on the sill of the window upstairs that has no cat"""
+    flowers(579, 452, 15, 11, ROSE, .95); flowers(605, 452, 14, 10, '#f0b52b', .9)
+
+
+def leafy(x, y, h):
+    """long leaves that grow out of one pot, the ones at the back first"""
+    for a, k in ((-.62, .72), (.6, .74), (-.3, .95), (.32, .92), (-.88, .5), (.86, .52), (0, 1)):
+        l = h * k; e = (x + math.sin(a) * l, y - math.cos(a) * l); u = (math.cos(a) * l * .15, math.sin(a) * l * .15); m = (x + (e[0] - x) * .58, y + (e[1] - y) * .58); q = curve([(x, y), (m[0] + u[0], m[1] + u[1]), e, (m[0] - u[0], m[1] - u[1]), (x, y)], 1.4)
+        g = Polygon(q).buffer(0); white(g, .2); wash(g, IVY, (0, 0), .2); put(q, 1.05); ln((x, y), (x + (e[0] - x) * .8, y + (e[1] - y) * .8), .8, 0)
+
+
+def foliage(g, n, tone=IVY):
+    """a mass of small leaves: colour first, then only some of them drawn"""
+    white(g); wash(g, tone, (0, 0), 1.2); x0, y0, x1, y1 = g.bounds; k = 0
+    for _ in range(n * 12):
+        x, y = U(x0, x1), U(y0, y1)
+        if k >= n or not g.contains(Point(x, y)): continue
+        k += 1; a = math.atan2(y - (y0 + y1) / 2, x - (x0 + x1) / 2) + U(-1.1, 1.1); l = U(3.6, 5.8); e = (x + math.cos(a) * l, y + math.sin(a) * l); u = (-math.sin(a) * l * .26, math.cos(a) * l * .26); m = ((x + e[0]) / 2, (y + e[1]) / 2); q = curve([(x, y), (m[0] + u[0], m[1] + u[1]), e, (m[0] - u[0], m[1] - u[1]), (x, y)], 1.4)
+        z = Polygon(q).buffer(0); out = z.difference(g); out.area > .6 and [wash(o, tone, (0, 0), .1) for o in parts(z.buffer(.2).difference(g)) if o.area > 1]; put(q, U(.7, .9))
+
+
+def fruit(g, n):
+    x0, y0, x1, y1 = g.buffer(-3).bounds; at = []
+    while len(at) < n:
+        q = (U(x0, x1), U(y0, y1))
+        if g.buffer(-2).contains(Point(q)) and all(math.dist(q, a) > 5.4 for a in at): at.append(q); o = Point(q).buffer(2.3); white(o); wash(o, ORA, (0, 0), .1); put(list(o.exterior.coords), .85)
+
+
+def pot(x, y, w, h):
+    g = Polygon([(x - w * .42, y - h + 3), (x + w * .42, y - h + 3), (x + w * .32, y), (x - w * .32, y)]); b = rect(x - w / 2, y - h, x + w / 2, y - h + 3.8); white(g); wash(g, ORA, (0, 0), .3); rim(g, 1.3, .15, 0); white(b); wash(b, ORA, (0, 0), .3); pl(b, 1.3, .4)
+
+
+def lantern(x, y, q):
+    """a silk lantern on a string"""
+    ln((x, y - 3), (x, y + 6), 1., 0); c = y + 8 + q * .78; g = affinity.scale(Point(x, c).buffer(1), q, q * .8); white(g, .3); wash(g, RED, (0, 0), .4); put(list(g.exterior.coords), 1.2); [cv([(x + s * q * .1, c - q * .78), (x + s * q * .55, c), (x + s * q * .1, c + q * .78)], .85, .1) for s in (-1, 1)]
+    for v in (-1, 1): b = rect(x - q * .34, c + v * q * .8 - 1.1, x + q * .34, c + v * q * .8 + 1.1); white(b); wash(b, YEL, (0, 0), .1); pl(b, 1., .2)
+    for u in (-1.4, 0, 1.4): ln((x + u, c + q * .8 + 1.2), (x + u * 1.2, c + q * .8 + 7), .8, 0)
 
 
 def iron(floor, rail):
     """the plain old iron balcony"""
     for i in range(17): x = 946 + i * 8.8; ln((x, rail + 1), (x, floor - 2), 1.4, 2)
     ln((938, rail), (1094, rail - .6), 1.9, 6, 1); ln((938, floor), (1096, floor - .6), 1.9, 8, 1)
-
-
-def stone(floor, rail):
-    """a balcony cut in stone: heavy rail, turned balusters, a slab on two brackets"""
-    f0, f1 = 926, 1104; zig(rect(934, rail + 9, 1096, floor - 5), 2.6, 86, 1.1, .5); y = lambda b: rail + 8 + b * (floor - rail - 14) / 29
-    for i in range(11):
-        c = 946 + i * 13.8; side = [(4.6, 0), (4.6, 3), *curve([(2.5, 5), (2.9, 8), (5., 15), (4.6, 20), (2.5, 24)], 1), (4.6, 26), (4.6, 29)]; q = [(c + a, y(b)) for a, b in side] + [(c - a, y(b)) for a, b in side[::-1]]; g = Polygon(q).buffer(0); white(g, .3); wash(g, STONE, (0, 0), .3)
-        for sg in (1, -1): put([(c + sg * a, y(b)) for a, b in side[1:-1]], 1.2)
-        for b in (3, 26): ln((c - 4.6, y(b)), (c + 4.6, y(b)), 1., .3)
-        zig([(c + 1, y(9)), (c + 4, y(13)), (c + 4, y(20)), (c + 1, y(23))], 1.7, 80, .9, .3)
-    # piers at both ends, the rail over them, the slab under them and its brackets
-    for x in (f0 + 3, f1 - 15): g = rect(x, rail + 6, x + 12, floor); white(g); wash(g, STONE, (0, 0), .8); pl(g, 1.6, 1.5); pl(rect(x + 3, rail + 13, x + 9, floor - 9), 1., .5)
-    for x0, x1, y0, y1 in ((f0 - 3, f1 + 3, rail, rail + 4), (f0, f1, rail + 4, rail + 8), (f0, f1, floor - 6, floor), (f0 - 5, f1 + 5, floor, floor + 7), (f0 - 1, f1 + 1, floor + 7, floor + 11)): g = rect(x0, y0, x1, y1); white(g); wash(g, STONE, (0, 0), .7); pl(g, 1.6, 2.5)
-    for x in (f0 + 10, f1 - 24): g = Polygon([(x, floor + 11), (x + 14, floor + 11), (x + 14, floor + 15), *curve([(x + 13, floor + 16), (x + 11, floor + 22), (x + 5, floor + 25), (x + 3, floor + 30)], 2), (x, floor + 30)]).buffer(0); white(g); wash(g, STONE, (0, 0), .5); rim(g, 1.5, .2, 0); ln((x + 3, floor + 15), (x + 10, floor + 15), 1., 0)
-    zig([(f0 + 26, floor + 12), (f1 - 26, floor + 12), (f1 - 28, floor + 19), (f0 + 28, floor + 19)], 3.4, 84, 1.3, 2)
 
 
 def no_cable():

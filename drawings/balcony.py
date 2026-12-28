@@ -1,19 +1,19 @@
-"""Somebody out on the stone balcony upstairs, sitting on a stool and watering the flowers on the rail.
+"""Somebody out on the stone balcony upstairs, standing and watering the flowers on the rail.
 The same body and the same scale as everybody else in the street."""
 from folk import *
-TIN, STONE = '#a9bcc4', '#d9d2c3'; TALL = 1.6; SEAT = .36
+TIN = '#a9bcc4'; TALL = 1.6
 
 
 def gardener(x, y, k):
-    """(x, y): where the balcony floor is under her stool. k: page units to the metre"""
+    """(x, y): where she stands. k: page units to the metre"""
     r = rig('female_young', TALL); top = wear('female_young', TALL, 'top', sleeve=.97, loose=.7); low = wear('female_young', TALL, 'low', leg=.96, loose=1.); V = r.V[:13380]; ey = [r.V[e].mean(0) for e in r.eyes]; ec = (ey[0] + ey[1]) / 2; hd = ID['head']
     s = Scene(Cam(x, y, k, math.pi / 2)); yaw = .92; Ro = Ry(yaw)
-    p = Pose((0, SEAT + .08, 0), pelvis=(.06, 0, 0), chest=(.24, -.05, 0), head=(.24, -.34, .06), foot=((-.11, .09, .36), (.11, .09, .40)), knee=((-.2, 1, .3), (.2, 1, .3)), hand=((-.03, 1.03, .47), (.10, SEAT + .19, .32)), elbow=((-.7, -1, -.35), (.5, -.6, -.8)), grip=(((.15, -.25, .95), (.15, -.95, -.2), 1.25), (None, None, .4)))
-    a = s.person(r, p, yaw=yaw, top=top, low=low, hair='long', face={'gaze': (0, -.5)}, seat=(SEAT, .16)); J = a['P']; T_ = a['T']
+    p = Pose((0, .855, 0), pelvis=(.03, 0, .02), chest=(.13, -.05, 0), head=(.30, -.30, .06), foot=((-.09, .09, -.06), (.10, .09, .10)), toes=((0, -.15), (0, .2)), hand=((-.05, 1.20, .43), (.14, .90, .30)), elbow=((-.7, -1, -.35), (.7, -.5, -.6)), grip=(((.15, -.25, .95), (.15, -.95, -.2), 1.25), ((-.1, -.3, .9), (0, -.95, -.2), .7)))
+    a = s.person(r, p, yaw=yaw, top=top, low=low, hair='long', face={'gaze': (0, -.5)}); J = a['P']; T_ = a['T']
     # long hair in front of the shoulders, falling straight down whatever the head does
     B_ = a['body'] @ Ro; mid = r.H[hd][2] + .01; Hw = a['H']; Hl = lambda q: Ro.T @ Hw(q)       # in her own directions: x across her, z in front
     def chest(x, y): m = (np.abs(B_[:, 0] - x) < .03) & (np.abs(B_[:, 1] - y) < .03) & (B_[:, 2] < .30); return B_[m][:, 2].max() + .018 if m.any() else .1
-    for sg, dx, end in ((-1, -.004, SEAT + .34),):
+    for sg, dx, end in ((-1, -.004, 1.12),):
         q0 = Hl([sg * .066, ec[1] + .0, mid - .004]); q1 = Hl([sg * .070, ec[1] - .075, mid - .010]); x_ = q1[0] + dx; ys = np.linspace(q1[1] - .05, end, 4)
         P_ = np.array(curve3([q0, q1] + [np.array([x_ + dx * e * .5, y_, np.clip(chest(x_ + dx * e * .5, y_), q1[2] - .03, q1[2] + .015)]) for e, y_ in enumerate(ys)])) @ Ro.T; s.tube(P_, lambda t: .020 + .009 * math.sin(math.pi * t) - .012 * max(0, t - .8) / .2, SHOE_, a['who'], side=sg + 6)
         for o in (-.013, -.006, .001, .008, .015): n = int(len(P_) * U(.86, .97)); f = int(len(P_) * U(0, .12)); s.line(*[q + [o * (1 + .5 * math.sin(math.pi * e / len(P_))), 0, .030] for e, q in enumerate(P_)][f:n], curved=True, w=U(.75, 1.))
@@ -30,11 +30,8 @@ def gardener(x, y, k):
         f = [Hw([sg * (.0335 + u) * es, ec[1] + (v - .003) * es, gz - .010 * max(0, u / .027) ** 2]) for u, v in cat]; s.line(*curve3([*f, f[0]], 5), curved=True, w=1.0); s.line(*curve3(f[1:4], 5), curved=True, w=1.25); s.line(f[3], Hw([sg * .075, ec[1] + .012, ec[2] - .05]), w=.9, over=0)
     s.line(*curve3([Hw([u * es, ec[1] + v, gz]) for u, v in ((-.0095, .002), (0, .0055), (.0095, .002))], 4), curved=True, w=1.)
     lip = ec[1] - .070 * es; s.line(*curve3([Hw([u * es, lip + v, ec[2] + .021]) for u, v in ((-.016, .0035), (-.006, -.0005), (.006, -.0005), (.017, .0045))], 4), curved=True, w=.95)      # half a smile
-    s.slab((0, SEAT - .015, -.01), (.30, .03, .30), R=Ro, w=1.1, over=0); stool = s.solid
-    for u in (-.12, .12):
-        for v in (-.12, .12): s.slab(Ro @ np.array([u, SEAT / 2 - .015, v]), (.03, SEAT - .03, .03), R=Ro, w=.9, over=0)
     # the can hangs from her fist and tips forward: body, handle over the top, spout with a rose
-    q = (J[ID['finger2-2.R']] + J[ID['finger4-2.R']] + J[ID['finger1-2.R']]) / 3; F = Ro @ Rx(.52); c = .78; at = lambda u, v, d: q + F @ np.array([u, v, d]) * c; ids = {stool: RED}
+    q = (J[ID['finger2-2.R']] + J[ID['finger4-2.R']] + J[ID['finger1-2.R']]) / 3; F = Ro @ Rx(.52); c = .78; at = lambda u, v, d: q + F @ np.array([u, v, d]) * c; ids = {}
     s.lathe(np.array([(0, -.215), (.056, -.215), (.052, -.10), (.040, -.085), (0, -.085)]) * c, q, R=F, rims=(1, 2), w=1.1); ids[s.solid] = TIN
     s.tube(np.array(curve3([at(0, -.10, -.050), at(0, -.03, -.050), at(0, .0, 0), at(0, -.03, .040), at(0, -.10, .046)])), .0065); ids[s.solid] = TIN
     s.tube([at(0, -.18, .050), at(0, -.10, .13), at(0, -.05, .20)], lambda t: .013 - .005 * t); ids[s.solid] = TIN
@@ -63,7 +60,7 @@ BIG = 3.2      # she is drawn this much larger and then reduced, the way an engr
 
 
 def balcony(x, y, frame_, k=78):
-    """put her on the page: (x, y) the floor under her stool, frame_ what can be seen of her. returns where the water leaves the can"""
+    """put her on the page: (x, y) where she stands, frame_ what can be seen of her. returns where the water leaves the can"""
     was, pots = S[:], C[:]; S.clear(); C.clear(); m = BIG; x0, y0, x1, y1 = frame_
     s, a, ids, rose = gardener(0, 0, k * m); s.render(((x0 - x) * m, (y0 - y) * m, (x1 - x) * m, (y1 - y) * m), q=3); w = .84 * m; s.lines = [(P, v * m, o * m, *z) for P, v, o, *z in s.lines]; shape = polys(s.cls > 0, s, 8)
     sketch(s, {(1, TOP_): '#e3cd9c'}, {(1, LOW_): (4.2 * m, 64, .6)}, w=w, props=ids, fold=.8); hair = polys(s.cls == HAIR_, s, 20).buffer(.4 * m); inside = [q for q in S if hair.contains(q[0]) and q[0].length > 2 * m]; drop = {id(q[0]) for q in inside[::2]}; S[:] = [q for q in S if id(q[0]) not in drop]; lock = (s.cls == SHOE_) & (s.side > 4); wash(polys((s.cls == HAIR_) | lock, s, 20), '#7a5138', (0, 0), 1); z = polys((s.cls == SHOE_) & (s.side == 4), s, 20); wash(z, '#4a4046', (0, 0), 1); zig(z, 1.5 * m, 84, w * .7, 1, .1); fur(s, w * .72, m)
